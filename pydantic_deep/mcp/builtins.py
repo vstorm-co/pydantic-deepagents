@@ -11,7 +11,7 @@ from pydantic_deep.mcp.config import MCPAuth, MCPServerConfig
 
 __all__ = ["builtin_mcp_servers", "BUILTIN_MCP_NAMES"]
 
-BUILTIN_MCP_NAMES = ("github", "figma", "figma-local", "context7", "deepwiki")
+BUILTIN_MCP_NAMES = ("github", "figma", "figma-local", "context7", "deepwiki", "floo")
 
 
 def builtin_mcp_servers() -> list[MCPServerConfig]:
@@ -79,5 +79,25 @@ def builtin_mcp_servers() -> list[MCPServerConfig]:
             description="DeepWiki — ask questions about any public GitHub repository.",
             enabled=False,
             builtin=True,
+        ),
+        MCPServerConfig(
+            name="floo",
+            transport="http",
+            url="https://api.getfloo.com/mcp",
+            description=(
+                "Floo — build and run production web apps with your agent: "
+                "hosting, Postgres, auth, scheduled jobs and storage, "
+                "managed through MCP."
+            ),
+            enabled=False,
+            builtin=True,
+            auth=MCPAuth(
+                secret_key="FLOO_KEY",
+                kind="bearer",
+                instructions=(
+                    "Create a Floo API key and store it as FLOO_KEY. "
+                    "See https://getfloo.com/docs/guides/mcp for setup."
+                ),
+            ),
         ),
     ]

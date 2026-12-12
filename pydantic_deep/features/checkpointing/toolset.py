@@ -47,6 +47,7 @@ class CheckpointMiddleware(AbstractCapability[Any]):
     frequency: CheckpointFrequency = "every_tool"
     max_checkpoints: int = 20
     _turn_counter: int = field(default=0, init=False, repr=False)
+    _turn_returns: list[ToolReturnPart] = field(default_factory=list, init=False, repr=False)
 
     async def for_run(self, ctx: RunContext[Any]) -> CheckpointMiddleware:
         """Return a fresh instance with isolated per-run state."""
@@ -65,6 +66,7 @@ class CheckpointMiddleware(AbstractCapability[Any]):
         """Track messages and optionally auto-checkpoint before model calls."""
         messages: list[ModelMessage] = request_context.messages
         self._turn_counter += 1
+        self._turn_returns.clear()
 
         if self.frequency == "every_turn":
             store = self._resolve_store(ctx.deps)
@@ -89,27 +91,21 @@ class CheckpointMiddleware(AbstractCapability[Any]):
     ) -> Any:
         """Auto-checkpoint after tool calls (when frequency is every_tool).
 
-        Snapshots `ctx.messages` (the live history, which already contains
-        the `ModelResponse` with this tool's `ToolCallPart`) plus a
-        `ToolReturnPart` carrying the result, so rewinding to a `tool-*`
-        checkpoint restores a state that actually includes the tool call and
-        its result.
+        The live history contains the model's tool calls, but their results
+        only enter it once the whole batch finishes. Include every result
+        available so far without changing earlier checkpoints.
         """
         if self.frequency == "every_tool":
             store = self._resolve_store(ctx.deps)
             if store is not None:
-                messages: list[ModelMessage] = list(ctx.messages)
-                messages.append(
-                    ModelRequest(
-                        parts=[
-                            ToolReturnPart(
-                                tool_name=call.tool_name,
-                                content=result,
-                                tool_call_id=call.tool_call_id,
-                            )
-                        ]
+                self._turn_returns.append(
+                    ToolReturnPart(
+                        tool_name=call.tool_name,
+                        content=result,
+                        tool_call_id=call.tool_call_id,
                     )
                 )
+                messages = [*ctx.messages, ModelRequest(parts=list(self._turn_returns))]
                 cp = _make_checkpoint(
                     label=f"tool-{self._turn_counter}-{call.tool_name}",
                     turn=self._turn_counter,

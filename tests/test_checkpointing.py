@@ -16,6 +16,7 @@ from pydantic_ai.messages import (
     ToolReturnPart,
     UserPromptPart,
 )
+from pydantic_ai.models.function import AgentInfo, FunctionModel
 from pydantic_ai.models.test import TestModel
 from pydantic_ai.tools import ToolDefinition
 from pydantic_ai.usage import RunUsage
@@ -500,6 +501,55 @@ class TestCheckpointMiddleware:
             if isinstance(p, ToolReturnPart)
         ]
         assert tool_returns and tool_returns[-1].content == "ok"
+
+    async def test_every_tool_keeps_completed_results_from_the_same_response(self) -> None:
+        store = InMemoryCheckpointStore()
+
+        def read_chapter(chapter: int) -> str:
+            return f"Chapter {chapter}"
+
+        steps = iter(
+            [
+                ModelResponse(
+                    parts=[
+                        ToolCallPart("read_chapter", {"chapter": 1}, tool_call_id="one"),
+                        ToolCallPart("read_chapter", {"chapter": 2}, tool_call_id="two"),
+                    ]
+                ),
+                ModelResponse(
+                    parts=[ToolCallPart("read_chapter", {"chapter": 3}, tool_call_id="three")]
+                ),
+                ModelResponse(parts=[TextPart("done")]),
+            ]
+        )
+
+        def model(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
+            return next(steps)
+
+        agent = _minimal_agent(
+            model=FunctionModel(model),
+            tools=[read_chapter],
+            include_checkpoints=True,
+            checkpoint_store=store,
+        )
+        await agent.run("Read the chapters", deps=DeepAgentDeps())
+        first, second, third = await store.list_all()
+
+        def results(cp: Checkpoint) -> list[tuple[str, Any]]:
+            return [
+                (part.tool_call_id, part.content)
+                for message in cp.messages
+                for part in message.parts
+                if isinstance(part, ToolReturnPart)
+            ]
+
+        assert len(results(first)) == 1
+        assert sorted(results(second)) == [("one", "Chapter 1"), ("two", "Chapter 2")]
+        assert sorted(results(third)) == [
+            ("one", "Chapter 1"),
+            ("three", "Chapter 3"),
+            ("two", "Chapter 2"),
+        ]
 
     async def test_manual_only_no_auto_save(self):
         """manual_only frequency doesn't auto-save."""

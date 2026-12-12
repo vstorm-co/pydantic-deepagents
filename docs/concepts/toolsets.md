@@ -148,7 +148,7 @@ Manual checkpoint controls for conversation state. See [Checkpointing](../learn/
 
 | Tool | Description |
 |------|-------------|
-| `save_checkpoint` | Label the most recent auto-checkpoint |
+| `save_checkpoint` | Save a manual snapshot or label the latest automatic snapshot |
 | `list_checkpoints` | Show all saved checkpoints |
 | `rewind_to` | Rewind conversation to a checkpoint |
 

@@ -81,11 +81,13 @@ That gives the agent three new tools — and an in-memory store to hold the snap
 
 | Tool | What it does |
 |------|--------------|
-| `save_checkpoint` | Label the most recent snapshot (e.g. `"before-refactor"`) |
+| `save_checkpoint` | Save a manual snapshot or label the latest automatic snapshot |
 | `list_checkpoints` | Show every saved checkpoint with its label and turn |
 | `rewind_to` | Rewind the conversation to a checkpoint |
 
-By default a checkpoint is auto-saved after every tool call, so there's always something to rewind to. Set `checkpoint_frequency="every_turn"` or `"manual_only"` to change that.
+By default, the agent saves a checkpoint after each tool call. Set `checkpoint_frequency="every_turn"` to save before each model request instead.
+
+With `checkpoint_frequency="manual_only"`, each `save_checkpoint` call creates a new named snapshot. The snapshot ends just before the model response that requested the save, so rewinding keeps earlier tool results and leaves out any calls still awaiting results in that response. The same `max_checkpoints` limit applies in all three modes.
 
 ## Rewind to a checkpoint
 

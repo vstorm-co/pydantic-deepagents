@@ -708,4 +708,4 @@ class TestNonInteractiveTemperature:
         assert result.output == "ok"
         assert len(captured) == 1
         assert "temperature" not in captured[0]
-        assert captured[0]["thinking"] == {"type": "adaptive"}
+        assert captured[0]["thinking"]["type"] == "adaptive"

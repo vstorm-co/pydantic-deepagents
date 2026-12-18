@@ -559,6 +559,29 @@ class TestCallableSkillScriptExecutor:
         result = await executor.run(script)
         assert result == "Async test.py"
 
+    async def test_partial_of_async_callable_is_awaited(self):
+        import functools
+
+        async def my_executor(
+            prefix: str, script: SkillScript, args: dict[str, Any] | None = None
+        ) -> str:
+            return f"{prefix} {script.name}"
+
+        executor = CallableSkillScriptExecutor(func=functools.partial(my_executor, "Partial"))
+        result = await executor.run(SkillScript(name="test.py", uri="/tmp/test.py"))
+        assert result == "Partial test.py"
+
+    async def test_object_with_async_call_is_awaited(self):
+        class Runner:
+            async def __call__(
+                self, script: SkillScript, args: dict[str, Any] | None = None
+            ) -> str:
+                return f"Object {script.name}"
+
+        executor = CallableSkillScriptExecutor(func=Runner())
+        result = await executor.run(SkillScript(name="test.py", uri="/tmp/test.py"))
+        assert result == "Object test.py"
+
 
 # Local — FileBasedSkillScript
 

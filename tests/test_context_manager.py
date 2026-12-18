@@ -8,7 +8,7 @@ from unittest.mock import MagicMock
 from pydantic_ai.models.test import TestModel
 from pydantic_ai_summarization import ContextManagerCapability, LimitWarnerCapability
 
-from pydantic_deep import create_deep_agent
+from pydantic_deep import DeepAgentDeps, create_deep_agent
 
 TEST_MODEL = TestModel()
 
@@ -129,3 +129,73 @@ class TestLimitWarnerIntegration:
         agent = _minimal_agent(context_manager=False)
         lw = self._find_limit_warner(agent)
         assert lw is None
+
+
+class TestCrossProviderCompression:
+    async def test_history_from_one_provider_compresses_with_another(self) -> None:
+        """History from one provider is summarized by another, and the run goes on with a third.
+
+        The summarizer gets a plain-text transcript, so a provider's thinking
+        signature never reaches a different provider.
+        """
+        from pydantic_ai.messages import (
+            ModelMessage,
+            ModelRequest,
+            ModelResponse,
+            TextPart,
+            ThinkingPart,
+            UserPromptPart,
+        )
+        from pydantic_ai.models.function import AgentInfo, FunctionModel
+
+        history: list[ModelMessage] = []
+        for turn in range(6):
+            history.append(ModelRequest(parts=[UserPromptPart(content=f"question {turn} " * 40)]))
+            history.append(
+                ModelResponse(
+                    parts=[
+                        ThinkingPart(
+                            content="private reasoning",
+                            signature="anthropic-signature",
+                            provider_name="anthropic",
+                        ),
+                        TextPart(content=f"answer {turn} " * 40),
+                    ],
+                    provider_name="anthropic",
+                )
+            )
+
+        summarizer_prompts: list[str] = []
+
+        def summarize(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
+            summarizer_prompts.append(str(messages))
+            return ModelResponse(parts=[TextPart(content="SUMMARY OF EARLIER TURNS")])
+
+        seen_by_main: list[str] = []
+
+        def answer(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
+            seen_by_main.append(str(messages))
+            return ModelResponse(parts=[TextPart(content="done")])
+
+        agent = _minimal_agent(
+            model=FunctionModel(answer, model_name="main-provider"),
+            summarization_model=FunctionModel(summarize, model_name="other-provider"),
+            context_manager_max_tokens=400,
+            include_todo=False,
+            include_plan=False,
+            include_teams=False,
+            include_monitoring=False,
+            include_memory=False,
+            web_search=False,
+            web_fetch=False,
+            context_discovery=False,
+        )
+
+        result = await agent.run("go on", deps=DeepAgentDeps(), message_history=history)
+
+        assert result.output == "done"
+        assert len(summarizer_prompts) == 1
+        assert "answer 0" in summarizer_prompts[0]
+        assert "anthropic-signature" not in summarizer_prompts[0]
+        assert "private reasoning" not in summarizer_prompts[0]
+        assert "SUMMARY OF EARLIER TURNS" in seen_by_main[-1]

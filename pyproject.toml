@@ -41,12 +41,12 @@ classifiers = [
 dependencies = [
     # `duckduckgo` for the local search fallback `web_search=True` (the default)
     # builds for a model without a native search tool.
-    "pydantic-ai-slim[web-fetch,duckduckgo]>=2.75.0",
+    "pydantic-ai-slim[web-fetch,duckduckgo]>=2.77.0",
     "pydantic-ai-todo>=0.2.7",
     "pydantic-ai-backend[console,workspaces]>=0.2.41",
     # Memory is the harness `Memory` capability. Each harness release pins the
-    # Pydantic AI it ships with. Keep the tested harness minor until its APIs are verified.
-    "pydantic-ai-harness>=0.75.0,<0.76",
+    # Pydantic AI it ships with. The upper bound excludes the first harness minor not yet tested.
+    "pydantic-ai-harness>=0.77.0,<0.83",
     "summarization-pydantic-ai>=0.1.11",
     "subagents-pydantic-ai>=0.2.25",
     "pydantic-ai-shields>=0.3.4",
@@ -68,7 +68,7 @@ cli = [
     "rich>=13.0.0",
     "prompt-toolkit>=3.0.0",
     "python-dotenv>=1.0.0",
-    "pydantic-ai-slim[anthropic,openai,openrouter,web-fetch,duckduckgo]>=2.75.0",
+    "pydantic-ai-slim[anthropic,openai,openrouter,web-fetch,duckduckgo]>=2.77.0",
     # Enables read_file image downscaling (backend resizes oversized images);
     # a graceful no-op in the backend when absent.
     "pillow>=10.0.0",
@@ -79,7 +79,7 @@ tui = [
     "typer>=0.12.0",
     "rich>=13.0.0",
     "python-dotenv>=1.0.0",
-    "pydantic-ai-slim[anthropic,openai,openrouter,web-fetch,duckduckgo]>=2.75.0",
+    "pydantic-ai-slim[anthropic,openai,openrouter,web-fetch,duckduckgo]>=2.77.0",
 ]
 # Web server support (for full_app example)
 web = [
@@ -94,7 +94,7 @@ browser = [
 ]
 # MCP (Model Context Protocol) client support — connect to MCP servers.
 # py-key-value-aio[filetree] persists OAuth tokens (e.g. hosted Figma) across runs.
-mcp = ["pydantic-ai-slim[mcp]>=2.75.0", "py-key-value-aio[filetree]>=0.5.0"]
+mcp = ["pydantic-ai-slim[mcp]>=2.77.0", "py-key-value-aio[filetree]>=0.5.0"]
 # Document parsing via LiteParse (requires Node.js >= 18).
 # Upper bound: 2.x dropped the async API (parse_async/screenshot_async) the toolset uses.
 liteparse = ["liteparse>=1.1.0,<2.0.0"]
@@ -104,7 +104,7 @@ acp = ["agent-client-protocol>=1.1,<2"]
 logfire = ["logfire>=4.0"]
 # Google models (Gemini) via both the Developer API (google-gla) and Vertex AI
 # (google-vertex). Both providers are backed by the same google-genai SDK.
-google = ["pydantic-ai-slim[google]>=2.75.0"]
+google = ["pydantic-ai-slim[google]>=2.77.0"]
 # All optional dependencies
 all = [
     "pydantic-deep[sandbox,cli,web,yaml,acp,logfire,browser,liteparse,mcp,google]",

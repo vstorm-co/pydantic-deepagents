@@ -21,10 +21,17 @@ from pathlib import Path
 from typing import Any, cast
 
 import anyio
-import anyio.to_thread
+from pydantic_ai._utils import run_in_executor
 
 from .exceptions import SkillResourceLoadError, SkillScriptExecutionError
 from .types import SkillResource, SkillScript
+
+try:
+    import yaml
+
+    _HAS_YAML = True
+except ImportError:
+    _HAS_YAML = False
 
 
 def _is_async_callable(obj: Any) -> bool:
@@ -33,14 +40,6 @@ def _is_async_callable(obj: Any) -> bool:
     return inspect.iscoroutinefunction(obj) or (
         callable(obj) and inspect.iscoroutinefunction(obj.__call__)
     )
-
-
-try:
-    import yaml
-
-    _HAS_YAML = True
-except ImportError:
-    _HAS_YAML = False
 
 
 @dataclass
@@ -239,9 +238,7 @@ class CallableSkillScriptExecutor:
             function = cast(Callable[..., Awaitable[Any]], self._func)
             return await function(script=script, args=args)
         else:
-            return await anyio.to_thread.run_sync(
-                functools.partial(self._func, script=script, args=args)
-            )
+            return await run_in_executor(self._func, script=script, args=args)
 
 
 def create_file_based_resource(

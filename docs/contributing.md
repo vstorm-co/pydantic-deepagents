@@ -28,6 +28,17 @@ All checks also run automatically in GitHub Actions on every push and pull reque
 
 New functionality **must** include tests. The `coverage fail_under = 100` setting in `pyproject.toml` enforces this — untested code causes `make test` to fail.
 
+## Private APIs
+
+Import Pydantic AI, Harness and the Vstorm sibling libraries through their public modules. `tests/test_private_api_contract.py` fails when a module under `pydantic_deep/`, `apps/`, `tests/` or `examples/` imports a `_`-prefixed name from them.
+
+Two private imports remain because there is no public equivalent yet. Each has a contract test in that file:
+
+| Import | Used by | Why |
+|--------|---------|-----|
+| `pydantic_ai._function_schema` | `SkillResource`, `SkillScript` | Their `function_schema` field holds a `FunctionSchema`, built from a decorated function and called with the run context. |
+| `subagents_pydantic_ai.toolset._compile_subagent` | `create_team_toolset` | Compiles each team member exactly as `SubAgentToolset` compiles a subagent. |
+
 ## Submitting a Pull Request
 
 1. Fork the repository and create a branch from `main`

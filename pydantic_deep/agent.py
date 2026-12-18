@@ -11,6 +11,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any, Literal, TypeVar, overload
 
 from pydantic_ai import Agent, UsageLimits
+from pydantic_ai._run_context import get_current_run_context
 from pydantic_ai.capabilities import (
     AbstractCapability,
     HistoryProcessor,
@@ -87,12 +88,9 @@ from pydantic_deep.types import SubAgentConfig
 
 if TYPE_CHECKING:
     from pydantic_ai import RunContext
-    from pydantic_ai.capabilities import WrapModelRequestHandler
     from pydantic_ai.capabilities.abstract import ValidatedToolArgs
-    from pydantic_ai.messages import ModelResponse, ToolCallPart
-    from pydantic_ai.models import ModelRequestContext
+    from pydantic_ai.messages import ToolCallPart
     from pydantic_ai.tools import ToolDefinition
-    from pydantic_ai.workspaces import Workspace
 
     from pydantic_deep.features.checkpointing import CheckpointFrequency
     from pydantic_deep.features.message_queue import MessageQueue
@@ -114,32 +112,6 @@ _AUTH_ERROR_MARKERS = ("401", "403", "unauthorized", "forbidden")
 _fallback_hop_cv: contextvars.ContextVar[int] = contextvars.ContextVar(
     "_pd_fallback_hop", default=0
 )
-
-_fallback_run_workspace_cv: contextvars.ContextVar[Workspace | None] = contextvars.ContextVar(
-    "_pd_fallback_run_workspace", default=None
-)
-
-
-class _FallbackRunWorkspace(AbstractCapability[Any]):
-    """Expose the requesting run's workspace to the model-fallback hook.
-
-    `FallbackModel` calls `fallback_on` without a run context, so command hooks
-    would not know which run's workspace to run in. Concurrent runs each see
-    their own value because every request sets it in its own task context.
-    """
-
-    async def wrap_model_request(
-        self,
-        ctx: RunContext[Any],
-        *,
-        request_context: ModelRequestContext,
-        handler: WrapModelRequestHandler,
-    ) -> ModelResponse:
-        token = _fallback_run_workspace_cv.set(ctx.workspace)
-        try:
-            return await handler(request_context)
-        finally:
-            _fallback_run_workspace_cv.reset(token)
 
 
 class _HopResettingFallbackModel(FallbackModel):
@@ -216,11 +188,15 @@ def _wrap_with_fallback_and_hooks(
         _fallback_hop_cv.set(hop + 1)
         # Only fire the hook when there is actually a next model to fall back to.
         if hop < len(fallbacks):
+            # The model request runs inside the run's context, so command hooks
+            # run in the workspace of the run whose request failed. Read through
+            # pydantic-ai's private accessor: `fallback_on` is given no context.
+            run_ctx = get_current_run_context()
             await hooks_cap.dispatch_model_fallback(
                 model_chain[hop],
                 model_chain[hop + 1],
                 exc,
-                _fallback_run_workspace_cv.get(),
+                run_ctx.workspace if run_ctx is not None else None,
             )
         return True
 
@@ -1431,9 +1407,6 @@ def create_deep_agent(  # noqa: C901
 
     if hooks is not None:
         all_capabilities.append(HooksCapability(hooks=hooks))
-
-    if fallback_model is not None:
-        all_capabilities.append(_FallbackRunWorkspace())
 
     if include_checkpoints:
         all_capabilities.append(

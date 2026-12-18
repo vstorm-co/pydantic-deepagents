@@ -1,20 +1,29 @@
 """Extended tests for agent factory to reach 100% coverage."""
 
+from collections.abc import AsyncIterator
 from typing import Any
 
 import pytest
+from pydantic_ai import Agent
 from pydantic_ai.exceptions import ModelAPIError
-from pydantic_ai.messages import ModelMessage, ModelResponse, TextPart
+from pydantic_ai.messages import (
+    ModelMessage,
+    ModelResponse,
+    TextPart,
+    ToolCallPart,
+    ToolReturnPart,
+)
 from pydantic_ai.models.fallback import FallbackModel
 from pydantic_ai.models.function import AgentInfo, FunctionModel
 from pydantic_ai.models.test import TestModel
-from pydantic_ai.workspaces import CommandResult
+from pydantic_ai.workspaces import CommandResult, Workspace
 
 from pydantic_deep import (
     DeepAgentDeps,
     create_deep_agent,
 )
 from pydantic_deep.agent import _HopResettingFallbackModel
+from pydantic_deep.features.hooks import Hook, HookEvent
 from pydantic_deep.features.skills import Skill as SkillDataclass
 from pydantic_deep.features.skills import SkillsToolset
 
@@ -626,21 +635,55 @@ class TestFallbackModel:
 
     async def test_model_fallback_command_hook_runs_in_the_runs_workspace(self) -> None:
         """A fallback command hook runs in the workspace of the run whose request failed."""
-        from pydantic_ai.workspaces import Workspace
+        backend = _CommandsBackend()
 
-        from pydantic_deep.features.hooks import Hook, HookEvent
+        result = await _fallback_agent().run(
+            "hi", deps=DeepAgentDeps(), workspace=Workspace(backend)
+        )
 
+        assert result.output == "fallback answer"
+        assert len(backend.executed) == 1
+        assert "model_fallback_triggered" in backend.executed[0]
+
+    async def test_model_fallback_command_hook_runs_in_a_streamed_runs_workspace(self) -> None:
+        backend = _CommandsBackend()
+
+        async with _fallback_agent().run_stream(
+            "hi", deps=DeepAgentDeps(), workspace=Workspace(backend)
+        ) as stream:
+            assert await stream.get_output() == "fallback answer"
+
+        assert len(backend.executed) == 1
+
+    async def test_model_fallback_command_hook_runs_in_an_iterated_runs_workspace(self) -> None:
+        """Streaming a model request node of `iter` runs the hook in that run's workspace."""
+        backend = _CommandsBackend()
+        agent = _fallback_agent()
+
+        async with agent.iter("hi", deps=DeepAgentDeps(), workspace=Workspace(backend)) as run:
+            async for node in run:
+                if Agent.is_model_request_node(node):
+                    async with node.stream(run.ctx) as events:
+                        async for _ in events:
+                            pass
+
+        assert run.result is not None
+        assert run.result.output == "fallback answer"
+        assert len(backend.executed) == 1
+
+    async def test_model_fallback_command_hook_runs_in_a_subagents_workspace(self) -> None:
+        """A subagent shares the fallback model, so its failed request runs the hook too."""
         backend = _CommandsBackend()
         agent = _fallback_agent(
-            _failing_primary(),
-            [Hook(event=HookEvent.MODEL_FALLBACK_TRIGGERED, command="cat")],
+            include_subagents=True,
+            include_builtin_subagents=False,
+            subagents=[{"name": "helper", "description": "Helps", "instructions": "Help."}],
         )
 
         result = await agent.run("hi", deps=DeepAgentDeps(), workspace=Workspace(backend))
 
         assert result.output == "fallback answer"
-        assert len(backend.executed) == 1
-        assert "model_fallback_triggered" in backend.executed[0]
+        assert len(backend.executed) == 3
 
     async def test_concurrent_runs_each_run_the_fallback_hook_in_their_own_workspace(
         self,
@@ -648,15 +691,8 @@ class TestFallbackModel:
         """Two runs failing over at the same time never swap workspaces."""
         import asyncio
 
-        from pydantic_ai.workspaces import Workspace
-
-        from pydantic_deep.features.hooks import Hook, HookEvent
-
         both_requested = asyncio.Barrier(2)
-        agent = _fallback_agent(
-            _failing_primary(both_requested),
-            [Hook(event=HookEvent.MODEL_FALLBACK_TRIGGERED, command="cat")],
-        )
+        agent = _fallback_agent(before_failing=both_requested)
         first, second = _CommandsBackend(), _CommandsBackend()
 
         await asyncio.gather(
@@ -666,32 +702,6 @@ class TestFallbackModel:
 
         assert len(first.executed) == 1
         assert len(second.executed) == 1
-
-    async def test_fallback_workspace_is_cleared_after_a_cancelled_request(self) -> None:
-        """A request cancelled mid-flight leaves no workspace behind for later fallbacks."""
-        import asyncio
-
-        from pydantic_ai.workspaces import Workspace
-
-        from pydantic_deep.agent import _fallback_run_workspace_cv
-
-        requested = asyncio.Event()
-
-        async def hang(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
-            requested.set()
-            await asyncio.Event().wait()
-            raise AssertionError("unreachable")  # pragma: no cover
-
-        agent = _fallback_agent(FunctionModel(hang), [])
-        run = asyncio.create_task(
-            agent.run("hi", deps=DeepAgentDeps(), workspace=Workspace(_CommandsBackend()))
-        )
-        await requested.wait()
-        run.cancel()
-        with pytest.raises(asyncio.CancelledError):
-            await run
-
-        assert _fallback_run_workspace_cv.get() is None
 
     async def test_model_fallback_command_hook_outside_a_run_still_falls_back(
         self, caplog: pytest.LogCaptureFixture
@@ -798,33 +808,46 @@ class _CommandsBackend:
         return CommandResult(exit_code=0, stdout="", stderr="")
 
 
-def _failing_primary(before_failing: Any = None) -> FunctionModel:
+def _fallback_agent(*, before_failing: Any = None, **options: Any) -> Agent[DeepAgentDeps, str]:
+    """An agent whose primary model always fails over to one that answers."""
+
     async def fail(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
         if before_failing is not None:
             await before_failing.wait()
         raise ModelAPIError("primary", "rate limit exceeded")
 
-    return FunctionModel(fail)
+    async def fail_stream(messages: list[ModelMessage], info: AgentInfo) -> AsyncIterator[str]:
+        raise ModelAPIError("primary", "rate limit exceeded")
+        yield ""  # pragma: no cover
 
-
-def _fallback_agent(primary: FunctionModel, hooks: list[Any]) -> Any:
     def answer(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
+        delegated = any(isinstance(p, ToolReturnPart) for m in messages for p in m.parts)
+        if any(t.name == "task" for t in info.function_tools) and not delegated:
+            return ModelResponse(
+                parts=[ToolCallPart("task", {"description": "Do it.", "subagent_type": "helper"})]
+            )
         return ModelResponse(parts=[TextPart(content="fallback answer")])
 
+    async def answer_stream(messages: list[ModelMessage], info: AgentInfo) -> AsyncIterator[str]:
+        yield "fallback answer"
+
+    defaults: dict[str, Any] = {
+        "include_todo": False,
+        "include_subagents": False,
+        "include_skills": False,
+        "include_plan": False,
+        "include_teams": False,
+        "include_monitoring": False,
+        "include_memory": False,
+        "web_search": False,
+        "web_fetch": False,
+        "cost_tracking": False,
+        "context_discovery": False,
+    }
     return create_deep_agent(
-        model=primary,
-        fallback_model=FunctionModel(answer),
-        hooks=hooks,
+        model=FunctionModel(fail, stream_function=fail_stream),
+        fallback_model=FunctionModel(answer, stream_function=answer_stream),
+        hooks=[Hook(event=HookEvent.MODEL_FALLBACK_TRIGGERED, command="cat")],
         workspace=False,
-        include_todo=False,
-        include_subagents=False,
-        include_skills=False,
-        include_plan=False,
-        include_teams=False,
-        include_monitoring=False,
-        include_memory=False,
-        web_search=False,
-        web_fetch=False,
-        cost_tracking=False,
-        context_discovery=False,
+        **(defaults | options),
     )

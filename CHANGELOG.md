@@ -12,10 +12,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Support `pydantic-ai-harness` 0.77 to 0.82 and require Pydantic AI 2.77 or
   later. The lockfile uses Pydantic AI 2.81, Harness 0.81 and
   `pydantic-ai-backend` 0.3.0.
-- Import Pydantic AI through its public API. Model-fallback hooks and
-  per-branch budgets no longer use private Pydantic AI APIs. Two private
-  imports without a public equivalent remain, documented in the contributing
-  guide and covered by contract tests.
+- Import Pydantic AI through its public API where one exists. Per-branch
+  budgets no longer read a private agent attribute. Four private imports
+  without a public equivalent remain, documented in the contributing guide and
+  covered by contract tests.
 
 ## [0.4.2] - 2026-11-27
 

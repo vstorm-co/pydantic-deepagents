@@ -16,7 +16,7 @@ The comparison covers these versions:
 - pydantic-ai-todo 0.2.7
 - summarization-pydantic-ai 0.1.11
 - pydantic-ai-shields 0.3.4
-- Pydantic AI Harness 0.81 and Pydantic AI 2.81. `CompactionThreshold` requires Pydantic AI 2.81.
+- Pydantic AI Harness 0.81 and Pydantic AI 2.81. Harness 0.81 pins Pydantic AI 2.81.
 
 ## Todo vs Planning
 
@@ -123,7 +123,7 @@ Each step can ship on its own.
    - **Why it's small:** nothing in pydantic-deep raises or catches them.
    - **Watch out for:** `ToolBlocked.reason` defaults to `None` in Harness and to `""` in shields.
 2. **Cost tracking for agents without forking.**
-   - **Change:** replace `CostTracking(cost_budget_usd=...)` with `SpendLimits(budgets=[Budget(usd=..., window="conversation")])`.
+   - **Change:** replace `CostTracking(budget_usd=...)` with `SpendLimits(budgets=[Budget(usd=..., window="conversation")])`.
    - **Work needed:** an adapter from `SpendRecordedEvent` to the TUI's `CostInfo` fields and to the `on_cost_update` callback.
    - **Behavior change:** budgets are then checked before each request instead of before and after a run.
 3. **Context manager.**
@@ -133,7 +133,7 @@ Each step can ship on its own.
      - `/compact` rewritten on `compact_now()`,
      - a new type for `DeepAgentDeps.context_middleware`,
      - a decision on keeping the summarization exports.
-   - **Requires:** Pydantic AI 2.81.
+   - **Requires:** Pydantic AI 2.81, because Harness 0.81 pins it.
 4. **Todo to Planning, last.**
    - **Breaking changes:** the public `Todo` type, `DeepAgentDeps.todos`, `TodoToolset` and the tool names.
    - **Work needed:**

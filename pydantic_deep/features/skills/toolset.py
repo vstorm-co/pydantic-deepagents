@@ -17,14 +17,12 @@ import json
 import warnings
 import weakref
 from collections.abc import Callable
-from inspect import signature as get_signature
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 from xml.sax.saxutils import escape as xml_escape
 from xml.sax.saxutils import quoteattr
 
-from pydantic_ai._griffe import doc_descriptions
-from pydantic_ai._run_context import RunContext
+from pydantic_ai import RunContext, Tool
 from pydantic_ai.messages import InstructionPart
 from pydantic_ai.toolsets import FunctionToolset
 
@@ -584,13 +582,7 @@ class SkillsToolset(FunctionToolset):
             # Extract description from docstring if not provided
             skill_description = description
             if skill_description is None:
-                sig = get_signature(f)
-                desc, _ = doc_descriptions(
-                    f,
-                    docstring_format="auto",
-                    has_return_annotation=sig.return_annotation is not sig.empty,
-                )
-                skill_description = desc
+                skill_description = Tool(f).description
 
             wrapper: SkillWrapper[Any] = SkillWrapper(
                 function=f,

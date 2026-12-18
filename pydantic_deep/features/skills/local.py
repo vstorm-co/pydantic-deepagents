@@ -11,6 +11,8 @@ This module provides:
 
 from __future__ import annotations
 
+import functools
+import inspect
 import json
 import sys
 from collections.abc import Awaitable, Callable
@@ -19,10 +21,19 @@ from pathlib import Path
 from typing import Any, cast
 
 import anyio
-from pydantic_ai._utils import is_async_callable, run_in_executor
+import anyio.to_thread
 
 from .exceptions import SkillResourceLoadError, SkillScriptExecutionError
 from .types import SkillResource, SkillScript
+
+
+def _is_async_callable(obj: Any) -> bool:
+    while isinstance(obj, functools.partial):
+        obj = obj.func
+    return inspect.iscoroutinefunction(obj) or (
+        callable(obj) and inspect.iscoroutinefunction(obj.__call__)
+    )
+
 
 try:
     import yaml
@@ -208,7 +219,7 @@ class CallableSkillScriptExecutor:
                 args (dict[str, Any] | None).
         """
         self._func = func
-        self._is_async = is_async_callable(func)
+        self._is_async = _is_async_callable(func)
 
     async def run(
         self,
@@ -228,7 +239,9 @@ class CallableSkillScriptExecutor:
             function = cast(Callable[..., Awaitable[Any]], self._func)
             return await function(script=script, args=args)
         else:
-            return await run_in_executor(self._func, script=script, args=args)
+            return await anyio.to_thread.run_sync(
+                functools.partial(self._func, script=script, args=args)
+            )
 
 
 def create_file_based_resource(

@@ -17,9 +17,8 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 from pathlib import Path
 
-from pydantic_ai import Agent
+from pydantic_ai import Agent, UserPromptNode
 from pydantic_ai import Agent as _Agent
-from pydantic_ai._agent_graph import End, UserPromptNode
 from pydantic_ai.messages import (
     FinalResultEvent,
     FunctionToolCallEvent,
@@ -31,6 +30,7 @@ from pydantic_ai.messages import (
     ThinkingPartDelta,
 )
 from pydantic_ai.workspaces import WorkspaceError
+from pydantic_graph import End
 from textual.app import ComposeResult
 from textual.binding import Binding
 from textual.containers import Vertical

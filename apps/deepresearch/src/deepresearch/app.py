@@ -59,8 +59,8 @@ from pydantic_ai import (  # noqa: E402
     TextPartDelta,
     ThinkingPartDelta,
     ToolCallPartDelta,
+    UserPromptNode,
 )
-from pydantic_ai._agent_graph import End, UserPromptNode  # noqa: E402
 from pydantic_ai.agent import Agent  # noqa: E402
 from pydantic_ai.mcp import MCPToolset  # noqa: E402
 from pydantic_ai.messages import (  # noqa: E402
@@ -82,6 +82,7 @@ from pydantic_ai.tools import (  # noqa: E402
 )
 from pydantic_ai.toolsets import PrefixedToolset  # noqa: E402
 from pydantic_ai.workspaces import Workspace, WorkspaceRef  # noqa: E402
+from pydantic_graph import End  # noqa: E402
 from subagents_pydantic_ai.types import TaskStatus  # noqa: E402
 
 from pydantic_deep import (  # noqa: E402

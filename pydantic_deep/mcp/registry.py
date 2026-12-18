@@ -45,7 +45,7 @@ def _stdio_log_file(name: str) -> Path:
 
 if TYPE_CHECKING:
     import httpx2
-    from pydantic_ai._run_context import RunContext
+    from pydantic_ai import RunContext
     from pydantic_ai.toolsets import AbstractToolset
     from pydantic_ai.toolsets.abstract import ToolsetTool
 

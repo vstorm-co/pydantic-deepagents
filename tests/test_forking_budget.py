@@ -275,7 +275,7 @@ async def test_cost_callbacks_isolated_per_branch_via_registry():
         cost_budget_usd=None,
     )
 
-    root_cap = agent._root_capability
+    root_cap = agent.root_capability
     cost_caps = [c for c in root_cap.capabilities if isinstance(c, CostTracking)]
     assert len(cost_caps) == 1
     assert isinstance(cost_caps[0], _PerBranchCostTracking)

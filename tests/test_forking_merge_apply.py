@@ -43,7 +43,7 @@ class _StubAgent:
     """
 
     model = "anthropic:claude-sonnet-4-6"
-    _root_capability = None
+    root_capability = None
 
     async def run(
         self, steer: str, *, message_history: Any = None, deps: Any = None, workspace: Any = None

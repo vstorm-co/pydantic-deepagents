@@ -5,17 +5,24 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [0.5.0] - 2026-12-19
+
+### Added
+
+- Floo is available as an opt-in MCP server. Install the `mcp` extra, set
+  `FLOO_KEY` and enable `floo` in the MCP registry to use it. See
+  [the example](https://github.com/vstorm-co/pydantic-deepagents/blob/0.5.0/examples/floo_mcp.py)
+  for creating an app and planning a deployment (#266).
 
 ### Changed
 
-- Support `pydantic-ai-harness` 0.77 to 0.82 and require Pydantic AI 2.77 or
-  later. The lockfile uses Pydantic AI 2.81, Harness 0.81 and
-  `pydantic-ai-backend` 0.4.0.
-- Import Pydantic AI through its public API where one exists. Per-branch
-  budgets no longer read a private agent attribute. Four private imports
-  without a public equivalent remain, documented in the contributing guide and
-  covered by contract tests.
+- **Dependency upgrade**. Pydantic Deep supports Pydantic AI Harness 0.77
+  through 0.82 and requires Pydantic AI 2.77 or later. Each Harness release
+  pins the corresponding Pydantic AI version. Update both pins together.
+  If you still need Harness 0.75, use Pydantic Deep 0.4.3 (#272).
+- Use public Pydantic AI APIs for history processing, budget tracking and
+  skill descriptions. Contract tests cover the remaining private imports
+  that have no public replacements (#272).
 
 ## [0.4.3] - 2026-12-19
 

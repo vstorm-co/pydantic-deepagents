@@ -6,6 +6,8 @@ import asyncio
 from typing import Any, cast
 
 import pytest
+from pydantic_ai.messages import ModelMessage, ModelResponse, TextPart, ToolCallPart, ToolReturnPart
+from pydantic_ai.models.function import AgentInfo, FunctionModel
 from pydantic_ai.models.test import TestModel
 from pydantic_ai.tools import RunContext
 from pydantic_ai.usage import RunUsage
@@ -913,6 +915,44 @@ class TestCreateTeamToolset:
 class TestShareTodosIntegration:
     """Tests for share_todos field on DeepAgentDeps."""
 
+    @pytest.mark.parametrize("share", [True, False])
+    async def test_subagent_todo_writes_follow_sharing_policy(self, share: bool) -> None:
+        child_results: list[str] = []
+
+        def model(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
+            returned = [
+                part
+                for message in messages
+                for part in message.parts
+                if isinstance(part, ToolReturnPart)
+            ]
+            if any(tool.name == "task" for tool in info.function_tools):
+                if not returned:
+                    args = {"description": "Plan it.", "subagent_type": "helper"}
+                    return ModelResponse(parts=[ToolCallPart("task", args)])
+            elif not returned:
+                todo = {"content": "child task", "active_form": "Planning"}
+                return ModelResponse(parts=[ToolCallPart("add_todo", todo)])
+            else:
+                child_results.append(str(returned[-1].content))
+            return ModelResponse(parts=[TextPart("done")])
+
+        agent = create_deep_agent(
+            model=FunctionModel(model),
+            include_builtin_subagents=False,
+            subagents=[{"name": "helper", "description": "Helps", "instructions": "Help."}],
+            include_skills=False,
+            include_memory=False,
+            context_discovery=False,
+            cost_tracking=False,
+        )
+        deps = DeepAgentDeps(share_todos=share)
+        deps.todos.append(Todo(content="parent task", status="pending", active_form="Preparing"))
+        await agent.run("Delegate planning", deps=deps)
+        assert len(child_results) == 1 and "child task" in child_results[0]
+        expected = ["parent task", "child task"] if share else ["parent task"]
+        assert [todo.content for todo in deps.todos] == expected
+
     def test_share_todos_default_false(self):
         """share_todos defaults to False."""
         deps = DeepAgentDeps()
@@ -1252,8 +1292,6 @@ class TestTeamSubagentWiring:
     async def test_message_teammate_answers_a_waiting_member(self):
         """The team bus is not read by anything running; delivery goes via subagents."""
         from pydantic_ai import Agent
-        from pydantic_ai.messages import ModelResponse, TextPart, ToolCallPart
-        from pydantic_ai.models.function import AgentInfo, FunctionModel
 
         def model_fn(messages: list[Any], info: AgentInfo) -> ModelResponse:
             if not [m for m in messages if isinstance(m, ModelResponse)]:

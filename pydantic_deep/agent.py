@@ -244,7 +244,8 @@ class _DepsTodoProxy:
     def todos(self, value: list[Any]) -> None:
         deps = self._deps_var.get()
         if deps is not None:
-            deps.todos = list(value)
+            # Subagents with share_todos=True hold the same list as their parent.
+            deps.todos[:] = value
 
 
 class _PendingUploads(AbstractCapability[DeepAgentDeps]):

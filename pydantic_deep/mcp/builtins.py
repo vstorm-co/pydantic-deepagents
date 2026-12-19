@@ -11,7 +11,7 @@ from pydantic_deep.mcp.config import MCPAuth, MCPServerConfig
 
 __all__ = ["builtin_mcp_servers", "BUILTIN_MCP_NAMES"]
 
-BUILTIN_MCP_NAMES = ("github", "figma", "figma-local", "context7", "deepwiki", "floo")
+BUILTIN_MCP_NAMES = ("github", "figma", "figma-local", "context7", "deepwiki", "floo", "health-vietnam")
 
 
 def builtin_mcp_servers() -> list[MCPServerConfig]:
@@ -99,5 +99,17 @@ def builtin_mcp_servers() -> list[MCPServerConfig]:
                     "See https://getfloo.com/docs/guides/mcp for setup."
                 ),
             ),
+        ),
+        MCPServerConfig(
+            name="health-vietnam",
+            transport="http",
+            url="https://healthvietnam.com/mcp",
+            description=(
+                "Health Vietnam — read-only evidence-based health reference, "
+                "knowledge graph, and clinical/nutrition calculators across 8 live "
+                "languages (informational only; do not send PHI)."
+            ),
+            enabled=False,
+            builtin=True,
         ),
     ]

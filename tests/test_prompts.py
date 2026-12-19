@@ -27,6 +27,14 @@ class TestBuildSystemPrompt:
         ):
             assert header in p
 
+    def test_exact_output_checks_reach_interactive_and_unattended_agents(self) -> None:
+        for unattended in (False, True):
+            prompt = build_system_prompt(non_interactive=unattended)
+            assert "exact decimals" in prompt
+            assert "through parsing, arithmetic and display" in prompt
+            assert "run the documented command verbatim" in prompt
+            assert "replace failed examples" in prompt
+
     def test_interactive_omits_non_interactive_sections(self) -> None:
         p = build_system_prompt()
         assert "# Autonomous mode" not in p

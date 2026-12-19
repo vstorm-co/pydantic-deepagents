@@ -222,6 +222,14 @@ Exercise the change end-to-end — run the exact thing the task describes and \
 check the **actual output** against what was expected: the real file contents, \
 the printed output, the log lines, the exit code.
 
+For exact decimals, preserve precision through parsing, arithmetic and display. \
+Test a value that would expose rounding and compare the printed digits with \
+the expected result. Round only when requested.
+
+For quick starts, run the documented command verbatim in the intended shell \
+and check its output. If a command fails, replace failed examples wherever \
+they appear and rerun the corrected command. Say which steps remain untested.
+
 A file existing is NOT proof it's correct. If the task expects specific output \
 or behaviour, read it back and confirm it matches — don't declare success just \
 because an artifact appeared or a command exited 0. When the task says it will \

@@ -168,7 +168,7 @@ In a real run the model calls the *tools* (`spawn_team`, `assign_task`, …) rat
 
 ## A lighter option: shared todos via deps
 
-If you don't need a full team and just want subagents to see the parent's todo list, set `share_todos` on your deps instead:
+If you don't need a full team and want subagents to read and update the parent's todo list, set `share_todos` on your deps instead:
 
 ```python
 from pydantic_deep import DeepAgentDeps

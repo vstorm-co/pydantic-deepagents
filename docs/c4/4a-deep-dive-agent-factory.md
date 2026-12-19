@@ -192,28 +192,11 @@ def dynamic_instructions(ctx: Any) -> str:
 
 ### Internal: `_DepsTodoProxy`
 
-A lightweight proxy implementing `TodoStorageProtocol` that delegates to the current run's `DeepAgentDeps`:
-
-```pydantic_deep/agent.py#L43-65
-class _DepsTodoProxy:
-    """Proxy that delegates todo reads/writes to the current run's DeepAgentDeps."""
-
-    def __init__(self) -> None:
-        self._deps: DeepAgentDeps | None = None
-
-    @property
-    def todos(self) -> list[Any]:
-        if self._deps is None:
-            return []
-        return self._deps.todos
-
-    @todos.setter
-    def todos(self, value: list[Any]) -> None:
-        if self._deps is not None:
-            self._deps.todos = list(value)
-```
-
-The proxy is bound to the current deps inside `dynamic_instructions()` on each model turn, ensuring the toolset operates on the correct deps instance.
+The proxy implements `TodoStorageProtocol`. Before each tool call,
+`_TodoProxyBinder` binds the current run's `DeepAgentDeps` in a `ContextVar`.
+When a todo tool replaces the list, the proxy updates `deps.todos[:]` in place.
+A parent and its subagents see each other's changes when `share_todos=True`.
+By default each subagent gets its own empty list.
 
 ### Internal: `_default_deep_agent_factory()`
 

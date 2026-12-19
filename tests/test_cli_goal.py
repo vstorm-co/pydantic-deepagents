@@ -5,6 +5,8 @@ from __future__ import annotations
 from typing import Any
 
 import pytest
+from pydantic_ai.agent import EventStreamHandler
+from pydantic_ai.messages import ModelMessage
 
 from apps.cli.app import DeepApp
 from apps.cli.commands import dispatch_command
@@ -22,8 +24,15 @@ class _FakeEvaluator:
     def __init__(self, evaluation: GoalEvaluation) -> None:
         self.evaluation = evaluation
         self.calls = 0
+        self.last_handler: EventStreamHandler[None] | None = None
 
-    async def evaluate(self, _condition: str, _messages: list[Any]) -> GoalEvaluation:
+    async def evaluate(
+        self,
+        _condition: str,
+        _messages: list[ModelMessage],
+        event_stream_handler: EventStreamHandler[None] | None = None,
+    ) -> GoalEvaluation:
+        self.last_handler = event_stream_handler
         self.calls += 1
         return self.evaluation
 
@@ -165,12 +174,14 @@ async def test_continue_goal_achieved(app: DeepApp, monkeypatch: pytest.MonkeyPa
         assert isinstance(screen, ChatScreen)
 
         app._goal = GoalState(condition="done?")
-        app._goal_evaluator = _FakeEvaluator(GoalEvaluation(met=True, reason="all green"))  # type: ignore[assignment]
+        evaluator = _FakeEvaluator(GoalEvaluation(met=True, reason="all green"))
+        monkeypatch.setattr(app, "_goal_evaluator", evaluator)
 
         ran: list[str] = []
         monkeypatch.setattr(screen, "_run_agent", lambda text: ran.append(text))
 
         await screen._continue_goal()
+        assert evaluator.calls == 1 and evaluator.last_handler is None
         assert app._goal is None  # cleared on success
         assert ran == []  # no further turn
         assert any("Goal achieved" in m for m in msgs)

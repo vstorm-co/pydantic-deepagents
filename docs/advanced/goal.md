@@ -84,6 +84,13 @@ evaluation = await evaluator.evaluate(goal.condition, messages)
 prompt = goal_continue_directive(goal.condition, evaluation.reason)
 ```
 
+To show progress while the evaluator runs, pass an async handler to
+`await evaluator.evaluate(condition, messages, event_stream_handler=on_event)`.
+The handler receives a Pydantic AI `RunContext[None]` and an async iterable of
+events for that call. Consume the stream with `async for`. Use the returned
+`GoalEvaluation` for the final verdict and usage. If the handler raises an
+exception, the evaluation follows the same error path as a model failure.
+
 [`goal_continue_directive`][pydantic_deep.goal.goal_continue_directive] builds the next turn's prompt: it restates the goal, passes back the evaluator's reason, and tells the agent to surface concrete evidence (and not to cheat). That directive becomes the next `agent.run()` prompt — which is exactly how the agent keeps working without you typing anything.
 
 ## The pure helpers

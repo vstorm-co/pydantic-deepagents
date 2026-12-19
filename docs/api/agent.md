@@ -10,6 +10,11 @@
     options:
       show_source: false
 
+The default instructions ask the agent to keep requested files, including
+tests and examples, and to verify the final workspace before reporting
+results. A custom `instructions` value replaces the base prompt. To keep
+this guidance, append your instructions to `BASE_PROMPT`.
+
 ## create_deep_agent
 
 ::: pydantic_deep.agent.create_deep_agent

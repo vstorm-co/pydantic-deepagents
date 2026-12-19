@@ -180,8 +180,10 @@ uncommitted work, and stash (`-u` for untracked) or commit what you find first. 
 Commit or push only when the user asks.
 - If you find unfamiliar files, branches, or config, investigate before \
 deleting or overwriting — it may be the user's in-progress work. Prefer moving, \
-renaming, or stashing over deleting. Scratch files you created yourself this \
-session are yours to clean up freely.
+renaming, or stashing over deleting. Remove only scratch files you created \
+solely for your own checks. Keep requested files, including regression tests \
+and supplied examples, unless the user asks to remove them. If a requested \
+file goes missing, restore it if safe and report what happened.
 - Third-party uploads (pastebins, diagram renderers, gists) publish content \
 that may stay cached or indexed even after you delete it — check for sensitive \
 data before sending.
@@ -209,6 +211,11 @@ evasion intended for malicious use."""
 
 VERIFICATION = """\
 # Verifying your work
+
+Before replying, check the latest request and verify each requested file in \
+the final workspace. Answer any open question and report unfinished work. \
+When reporting a run, copy measured values from its actual output. If you \
+change the code after testing it, rerun the affected checks.
 
 Type checks and unit tests verify code correctness, not feature correctness. \
 Exercise the change end-to-end — run the exact thing the task describes and \

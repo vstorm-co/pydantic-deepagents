@@ -11,6 +11,8 @@ from typing import Any
 
 from textual.message import Message
 
+from pydantic_deep.types import Todo
+
 # Streaming messages
 
 
@@ -104,7 +106,7 @@ class ContextUpdated(Message):
 class TodosUpdated(Message):
     """TODO list has been updated."""
 
-    def __init__(self, todos: list[Any]) -> None:
+    def __init__(self, todos: list[Todo]) -> None:
         super().__init__()
         self.todos = todos
 

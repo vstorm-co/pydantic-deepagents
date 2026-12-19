@@ -743,6 +743,26 @@ class TestCheckpointToolset:
         assert exc_info.value.label == "target"
         assert len(exc_info.value.messages) > 0
 
+    async def test_rewind_after_appending_partial_history(self):
+        """A cancelled turn after a rewind must not become part of the snapshot."""
+        store = InMemoryCheckpointStore()
+        cp = _make_cp(label="before-cancel", n_messages=1)
+        saved = list(cp.messages)
+        await store.save(cp)
+        toolset = CheckpointToolset(store=store)
+        ctx = self._make_ctx(store)
+        rewind = toolset.tools["rewind_to"].function
+
+        with pytest.raises(RewindRequested) as first:
+            await rewind(ctx, cp.id)
+        history = first.value.messages
+        history.append(ModelRequest(parts=[UserPromptPart(content="Next turn")]))
+        history.append(ModelResponse(parts=[TextPart(content="Partial answer")]))
+
+        with pytest.raises(RewindRequested) as second:
+            await rewind(ctx, cp.id)
+        assert second.value.messages == saved
+
     async def test_rewind_to_nonexistent(self):
         """rewind_to returns error message for nonexistent checkpoint."""
         store = InMemoryCheckpointStore()

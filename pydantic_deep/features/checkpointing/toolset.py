@@ -246,7 +246,7 @@ class CheckpointToolset(FunctionToolset[Any]):
             raise RewindRequested(
                 checkpoint_id=checkpoint.id,
                 label=checkpoint.label,
-                messages=checkpoint.messages,
+                messages=list(checkpoint.messages),
             )
 
 

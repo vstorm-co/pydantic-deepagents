@@ -12,7 +12,6 @@ from pydantic_ai.tools import ToolDefinition
 from pydantic_ai.toolsets import FunctionToolset
 
 from pydantic_deep.features.checkpointing.store import (
-    Checkpoint,
     CheckpointStore,
     RewindRequested,
     _make_checkpoint,
@@ -124,7 +123,7 @@ class CheckpointMiddleware(AbstractCapability[Any]):
 SAVE_CHECKPOINT_DESCRIPTION = """\
 Save a named checkpoint of the current conversation state.
 
-Labels the most recent auto-checkpoint with the given name. \
+In manual-only mode, saves a new snapshot. Otherwise, labels the most recent auto-checkpoint. \
 Use this before risky operations (major refactors, destructive changes) \
 so you can rewind later if things go wrong."""
 
@@ -145,7 +144,7 @@ class CheckpointToolset(FunctionToolset[Any]):
     """Toolset giving the agent manual checkpoint controls.
 
     Tools:
-        - `save_checkpoint`: Label the most recent auto-checkpoint
+        - `save_checkpoint`: Save a manual snapshot or label the most recent auto-checkpoint
         - `list_checkpoints`: Show all saved checkpoints
         - `rewind_to`: Rewind conversation to a checkpoint (raises RewindRequested)
     """
@@ -182,22 +181,26 @@ class CheckpointToolset(FunctionToolset[Any]):
             if s is None:
                 return "Checkpointing is not enabled."
 
-            all_cps = await s.list_all()
-            if not all_cps:
-                return "No checkpoint available to label yet. Try again after a tool call."
-
-            latest = all_cps[-1]
-            # Create a new checkpoint with the user's label but same data
-            labeled = Checkpoint(
-                id=latest.id,
-                label=label,
-                turn=latest.turn,
-                messages=latest.messages,
-                message_count=latest.message_count,
-                created_at=latest.created_at,
-                metadata=latest.metadata,
+            manual = next(
+                (
+                    cap
+                    for cap in ctx.capabilities.values()
+                    if isinstance(cap, CheckpointMiddleware) and cap.frequency == "manual_only"
+                ),
+                None,
             )
-            await s.save(labeled)
+            if manual is not None:
+                # The current response contains the save call and possibly sibling calls
+                # whose results aren't in the history yet. Resume before that response.
+                labeled = _make_checkpoint(label, ctx.run_step, ctx.messages[:-1])
+                await _save_and_prune(s, labeled, manual.max_checkpoints)
+            else:
+                all_cps = await s.list_all()
+                if not all_cps:
+                    return "No checkpoint available to label yet. Try again after a tool call."
+                labeled = replace(all_cps[-1], label=label)
+                await s.save(labeled)
+
             return (
                 f"Checkpoint saved: '{label}'"
                 f" (turn {labeled.turn},"

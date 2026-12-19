@@ -378,7 +378,7 @@ Manual checkpoint controls. See [Checkpointing](../learn/sessions.md).
 
 | Tool | Description |
 |------|-------------|
-| `save_checkpoint` | Label the most recent auto-checkpoint |
+| `save_checkpoint` | Save a manual snapshot or label the latest automatic snapshot |
 | `list_checkpoints` | Show all saved checkpoints |
 | `rewind_to` | Rewind to a checkpoint (raises `RewindRequested`) |
 

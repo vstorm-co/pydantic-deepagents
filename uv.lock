@@ -2887,15 +2887,15 @@ email = [
 
 [[package]]
 name = "pydantic-ai-backend"
-version = "0.3.0"
+version = "0.4.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "pydantic" },
     { name = "wcmatch" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/3e/19/46ba6fceef6cc5610bee6733abd2423012d160913efc24a81d35f07dfbf2/pydantic_ai_backend-0.3.0.tar.gz", hash = "sha256:bf8748ff68ef3c8f917119e72ae956ed789742ef902c59cdbefde63d2116f691", size = 3119120, upload-time = "2026-11-29T10:16:29.755Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/0a/ea/b625602ce9fd5dba8a1ea3d68f85cf9886216af012f915b27b76547e0434/pydantic_ai_backend-0.4.0.tar.gz", hash = "sha256:944a67a4c4a0122c455d02a03918a23138973df8faf4455af7b164423abde6f0", size = 3173107, upload-time = "2026-12-19T09:26:17.11Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/5b/d2/6f94a9a6ce6a0adfbff0736d086d0a751ab60cf0b954c4017d182a784257/pydantic_ai_backend-0.3.0-py3-none-any.whl", hash = "sha256:ecc3fc984e9c563cd5a45e5b96b6b2778ac1e3eb3cf8a599b25b97575a5b2b1b", size = 293994, upload-time = "2026-11-29T10:16:28.181Z" },
+    { url = "https://files.pythonhosted.org/packages/dd/f0/c811cc08644d98707c4213889e66f6f01c88f74d916c65f09124ad7b6dfc/pydantic_ai_backend-0.4.0-py3-none-any.whl", hash = "sha256:8c2feed2a70049703764581f522879e5745c09a9da634b44e200a2ddb8fca820", size = 318927, upload-time = "2026-12-19T09:26:15.459Z" },
 ]
 
 [package.optional-dependencies]
@@ -3260,8 +3260,8 @@ requires-dist = [
     { name = "prompt-toolkit", marker = "extra == 'cli'", specifier = ">=3.0.0" },
     { name = "py-key-value-aio", extras = ["filetree"], marker = "extra == 'mcp'", specifier = ">=0.5.0" },
     { name = "pydantic", specifier = ">=2.12" },
-    { name = "pydantic-ai-backend", extras = ["console", "workspaces"], specifier = ">=0.2.41" },
-    { name = "pydantic-ai-backend", extras = ["docker", "workspaces"], marker = "extra == 'sandbox'", specifier = ">=0.2.41" },
+    { name = "pydantic-ai-backend", extras = ["console", "workspaces"], specifier = ">=0.4.0" },
+    { name = "pydantic-ai-backend", extras = ["docker", "workspaces"], marker = "extra == 'sandbox'", specifier = ">=0.4.0" },
     { name = "pydantic-ai-harness", specifier = ">=0.77.0,<0.83" },
     { name = "pydantic-ai-shields", specifier = ">=0.3.4" },
     { name = "pydantic-ai-slim", extras = ["anthropic", "openai", "openrouter", "web-fetch", "duckduckgo"], marker = "extra == 'cli'", specifier = ">=2.77.0" },

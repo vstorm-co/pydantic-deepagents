@@ -276,6 +276,7 @@ nav:
       - Document parsing: advanced/liteparse.md
       - Agent Spec: advanced/agent-spec.md
       - Multi-user: advanced/multi-user.md
+      - Harness comparison: advanced/harness-comparison.md
   - Core Concepts:
     - concepts/index.md
     - Agents: concepts/agents.md

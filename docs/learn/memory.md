@@ -84,6 +84,18 @@ You didn't ask for memory — it ships enabled. Memory is the harness's [`Memory
 
 The agent calls these on its own when it decides something is worth keeping. You can turn the whole thing off with `include_memory=False`, or move the files with `memory_dir=` (default: `.deep/memory`, relative to the workspace's working directory).
 
+### Separate durable preferences from temporary details
+
+If a user asks for 24-hour times in future reports and gives a handover time
+for today's note, save only the format preference in memory. Put the actual
+time in the requested note. Check the write result and the stored text before
+reporting what each file contains.
+
+These instructions guide the model. They cannot guarantee that excluded
+information stays out of storage. Set `include_memory=False` to disable the
+memory tools. If your application must prevent writes to a particular path,
+enforce that restriction in the workspace as well.
+
 ### The workspace is the persistence
 
 ```python hl_lines="1"

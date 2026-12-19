@@ -69,6 +69,32 @@ def _writes(content: str) -> FunctionModel:
 
 
 class TestTheNotebook:
+    async def test_memory_scope_guidance_reaches_the_model_only_with_memory(self) -> None:
+        prompts: list[str] = []
+
+        def observe(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
+            prompts.append(info.instructions or "")
+            return ModelResponse(parts=[TextPart("done")])
+
+        request = (
+            "Remember that I prefer 24-hour time. Put the 16:30 handover in today.txt "
+            "only and keep the time out of memory."
+        )
+        for enabled in (True, False):
+            agent = _agent(
+                FunctionModel(observe),
+                instructions="Help with shift reports.",
+                include_memory=enabled,
+            )
+            await agent.run(request, deps=DeepAgentDeps(), workspace=state_workspace())
+
+        enabled_prompt, disabled_prompt = prompts
+        assert "one-off details" in enabled_prompt
+        assert "even as examples" in enabled_prompt
+        assert "write result" in enabled_prompt
+        assert "one-off details" not in disabled_prompt
+        assert "16:30" not in enabled_prompt
+
     async def test_an_existing_notebook_is_read_where_it_always_was(self) -> None:
         """`{memory_dir}/{agent_name}/MEMORY.md` is the layout pydantic-deep's own
         memory wrote, so a notebook kept before the move is injected unchanged."""

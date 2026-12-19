@@ -5,6 +5,35 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.5.1] - 2026-12-19
+
+### Added
+
+- Pass an optional `event_stream_handler` to `GoalEvaluator.evaluate()` to
+  consume events while the evaluator runs. The returned verdict and usage
+  keep their existing format (#269, #280).
+
+### Fixed
+
+- Subagents that share todos now update the parent's list. With
+  `share_todos=False`, each subagent still has its own list (#273, #281).
+- The CLI todo panel, status bar and `/todos` follow tool results, including
+  changes made after an approval. The counter shows completed tasks out of
+  the total (#274, #282).
+- Console file tools emit Harness events. Add `ReportStaleFiles()` to the
+  agent's capabilities to hear about external changes to files the agent
+  read or wrote (#276, #283).
+
+### Changed
+
+- Memory guidance asks the agent to exclude one-off details even from
+  examples and verify claims against the actual write result. Applications
+  that require storage restrictions should enforce them in the workspace
+  (#270, #284).
+- The default prompt asks agents to keep requested tests, check the final
+  workspace, report observed values, preserve exact decimal output and run
+  quick-start commands as documented (#271, #277, #285, #286).
+
 ## [0.5.0] - 2026-12-19
 
 ### Added

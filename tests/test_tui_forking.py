@@ -480,6 +480,9 @@ class TestForkTabsCostRender:
                 for s in statuses
             }
 
+            # The live poll would overwrite the test costs while the chips mount.
+            _quiesce_fork_poll(fork_app)
+
             # Set statuses then costs back-to-back, exactly as _poll_fork_state does:
             # watch_statuses mounts chips async while watch_branch_costs is sync.
             tabs.statuses = statuses

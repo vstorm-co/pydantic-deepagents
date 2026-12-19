@@ -3,14 +3,17 @@
 from __future__ import annotations
 
 from collections.abc import AsyncIterator
+from pathlib import Path
 from typing import Any
+from unittest.mock import AsyncMock
 
 from acp.schema import AgentMessageChunk, TextContentBlock, ToolCallProgress
 from pydantic_ai import Agent
-from pydantic_ai.messages import ModelMessage
+from pydantic_ai.messages import ModelMessage, UserPromptPart
 from pydantic_ai.models.function import AgentInfo, DeltaToolCall, DeltaToolCalls, FunctionModel
 
 from apps.acp.server import DeepAgentACP
+from pydantic_deep import create_deep_agent
 
 
 class _RecordingClient:
@@ -74,7 +77,7 @@ async def test_prompt_reports_tool_result_and_continues(tmp_path):
 
 
 async def test_prompt_retains_completed_tool_work_after_model_failure(tmp_path):
-    from pydantic_ai.messages import ToolReturnPart, UserPromptPart
+    from pydantic_ai.messages import ToolReturnPart
 
     request_count = 0
 
@@ -126,3 +129,43 @@ async def test_prompt_retains_completed_tool_work_after_model_failure(tmp_path):
         and update.content.text == "History is intact."
         for update in client.updates
     )
+
+
+async def test_default_agent_keeps_deliverable_guidance_across_acp_turns(tmp_path: Path) -> None:
+    seen: list[tuple[str, str]] = []
+
+    async def stream(messages: list[ModelMessage], info: AgentInfo) -> AsyncIterator[str]:
+        prompts = [
+            part.content
+            for message in messages
+            for part in message.parts
+            if isinstance(part, UserPromptPart) and isinstance(part.content, str)
+        ]
+        seen.append((prompts[-1], info.instructions or ""))
+        yield "OK"
+
+    agent = create_deep_agent(
+        model=FunctionModel(stream_function=stream),
+        output_type=str,
+        include_skills=False,
+        include_memory=False,
+        include_subagents=False,
+        context_discovery=False,
+        cost_tracking=False,
+    )
+    server = DeepAgentACP(agent=agent)
+    server.on_connect(AsyncMock())
+    session = await server.new_session(cwd=str(tmp_path))
+    requests = ["Keep a repeatable regression test.", "Document the minimum offline setup."]
+    for request in requests:
+        result = await server.prompt(
+            [TextContentBlock(type="text", text=request)], session_id=session.session_id
+        )
+        assert result.stop_reason == "end_turn"
+
+    assert [prompt for prompt, _ in seen] == requests
+    for _, instructions in seen:
+        assert "requested files, including regression tests" in instructions
+        assert "latest request" in instructions
+        assert "copy measured values" in instructions
+        assert "clean up freely" not in instructions

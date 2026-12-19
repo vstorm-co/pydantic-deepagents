@@ -48,6 +48,14 @@ write_todos(todos=[
 
 File operations using the configured backend. Provided by [pydantic-ai-backend](https://vstorm-co.github.io/pydantic-ai-backend/concepts/console-toolset/).
 
+The console runs as a Pydantic AI toolset capability. To warn the model when
+a file it read or wrote changes outside the agent, pass
+`capabilities=[ReportStaleFiles()]` to `create_deep_agent`. Import
+`ReportStaleFiles` from `pydantic_ai_harness.report_stale_files`.
+The console emits file events for successful file operations. A shell
+command run through `execute` does not emit file events.
+
+
 | Tool | Description |
 |------|-------------|
 | `ls` | List directory contents |

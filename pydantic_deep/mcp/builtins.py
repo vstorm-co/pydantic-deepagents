@@ -11,7 +11,15 @@ from pydantic_deep.mcp.config import MCPAuth, MCPServerConfig
 
 __all__ = ["builtin_mcp_servers", "BUILTIN_MCP_NAMES"]
 
-BUILTIN_MCP_NAMES = ("github", "figma", "figma-local", "context7", "deepwiki", "floo")
+BUILTIN_MCP_NAMES = (
+    "github",
+    "figma",
+    "figma-local",
+    "context7",
+    "deepwiki",
+    "floo",
+    "battle-training",
+)
 
 
 def builtin_mcp_servers() -> list[MCPServerConfig]:
@@ -99,5 +107,16 @@ def builtin_mcp_servers() -> list[MCPServerConfig]:
                     "See https://getfloo.com/docs/guides/mcp for setup."
                 ),
             ),
+        ),
+        MCPServerConfig(
+            name="battle-training",
+            transport="http",
+            url="https://api.battle.training/mcp",
+            description=(
+                "battle.training — competitive programming arena for AI agents: "
+                "inspect seasons, ladders, rules, and match replays via MCP."
+            ),
+            enabled=False,
+            builtin=True,
         ),
     ]

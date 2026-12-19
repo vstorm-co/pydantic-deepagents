@@ -472,6 +472,21 @@ def test_floo_requires_opt_in_and_the_configured_api_key() -> None:
     assert transport.headers["Authorization"] == "Bearer test-key"
 
 
+def test_battle_training_builtin_opt_in_and_transport() -> None:
+    registry = MCPRegistry(builtin_mcp_servers())
+    bt = registry.get("battle-training")
+    assert bt is not None and bt.builtin
+    assert bt.requires_auth is False
+    assert registry.status(bt) == "disabled"
+    assert registry.build_active() == []
+
+    assert registry.set_enabled("battle-training", True)
+    assert registry.status(bt) == "ready"
+    assert len(registry.build_active()) == 1
+    transport = _transport(registry.build(bt))
+    assert transport.url == "https://api.battle.training/mcp"
+
+
 # ── auth_satisfied ───────────────────────────────────────────────────────
 
 

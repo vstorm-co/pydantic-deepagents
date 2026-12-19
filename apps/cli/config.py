@@ -100,6 +100,7 @@ _STR_FIELDS = frozenset(
         "sandbox_env_file",
         "reminder_mode",
         "reminder_model",
+        "goal_model",
     }
 )
 
@@ -219,6 +220,8 @@ class CliConfig:
     Combined confidence must be at or above this value for the acceptance
     widget to appear; below it falls through to the manual picker.
     Set via `/fork-config`."""
+    goal_model: str | None = None
+    """Evaluator model for `/goal`. Defaults to the reminder model, then the session model."""
 
 
 def load_config(path: Path | None = None) -> CliConfig:

@@ -114,6 +114,21 @@ finally:
 
 Same agent, same tools — but every file and every command now lives inside the container. The container outlives the run until you `destroy` it; see [Workspaces](../concepts/workspaces.md) for why.
 
+## Verify the example you publish
+
+Ask the agent to run the exact command from the quick start, including the
+input pipe. For a POSIX shell, `printf` keeps the CSV header intact across
+shells that handle `echo -e` differently.
+
+```sh
+printf '%s\n' 'grower,gross_weight_kg,crate_count' 'Rowan,18.525,2' 'Rowan,7,1'
+```
+
+Check the output as well as the exit code. For example, deducting 1.5 kg per
+crate from these rows gives 21.025 kg in total. If the task requires exact
+decimals, a report showing 21.0 kg has lost information even if the internal
+calculation was exact.
+
 ## Dissect
 
 Two ideas did all the work:

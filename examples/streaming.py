@@ -8,7 +8,8 @@ This example demonstrates:
 
 import asyncio
 
-from pydantic_ai._agent_graph import CallToolsNode, End, ModelRequestNode, UserPromptNode
+from pydantic_ai import CallToolsNode, ModelRequestNode, UserPromptNode
+from pydantic_graph import End
 
 from pydantic_deep import DeepAgentDeps, create_deep_agent
 

@@ -38,7 +38,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - `create_deep_agent()`: Main factory function for creating configured agents
 - `create_default_deps()`: Helper for creating DeepAgentDeps with sensible defaults
 - Built on top of pydantic-ai's Agent class
-- Requires pydantic-ai>=2.75.0
+- Requires pydantic-ai>=2.77.0
 - `workspace=`: the capability that supplies each run's workspace; default `StateWorkspace()` (in-memory, no commands), `False` leaves it to `agent.run(workspace=...)`
 
 **Dependencies (`pydantic_deep/deps.py`)**
@@ -317,7 +317,7 @@ agent = create_deep_agent(history_processors=[processor])
 - **Async-First**: Most operations are async, use `await` appropriately
 - **Type Safety**: Full type annotations with Pyright strict mode
 - **Sandbox Support**: DockerWorkspace requires the `sandbox` optional dependency
-- **Minimum pydantic-ai version**: Requires pydantic-ai>=2.75.0
+- **Minimum pydantic-ai version**: Requires pydantic-ai>=2.77.0
 
 ## Documentation Development
 

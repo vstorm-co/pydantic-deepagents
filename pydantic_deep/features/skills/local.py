@@ -11,6 +11,8 @@ This module provides:
 
 from __future__ import annotations
 
+import functools
+import inspect
 import json
 import sys
 from collections.abc import Awaitable, Callable
@@ -19,7 +21,7 @@ from pathlib import Path
 from typing import Any, cast
 
 import anyio
-from pydantic_ai._utils import is_async_callable, run_in_executor
+from pydantic_ai._utils import run_in_executor
 
 from .exceptions import SkillResourceLoadError, SkillScriptExecutionError
 from .types import SkillResource, SkillScript
@@ -30,6 +32,14 @@ try:
     _HAS_YAML = True
 except ImportError:
     _HAS_YAML = False
+
+
+def _is_async_callable(obj: Any) -> bool:
+    while isinstance(obj, functools.partial):
+        obj = obj.func
+    return inspect.iscoroutinefunction(obj) or (
+        callable(obj) and inspect.iscoroutinefunction(obj.__call__)
+    )
 
 
 @dataclass
@@ -208,7 +218,7 @@ class CallableSkillScriptExecutor:
                 args (dict[str, Any] | None).
         """
         self._func = func
-        self._is_async = is_async_callable(func)
+        self._is_async = _is_async_callable(func)
 
     async def run(
         self,

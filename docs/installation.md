@@ -39,6 +39,8 @@ If you are using pydantic-deep as a library (not just the CLI):
 - Python 3.11.5+
 - [uv](https://docs.astral.sh/uv/) (recommended) or pip
 
+pydantic-deep supports Pydantic AI 2.77 or later with `pydantic-ai-harness` 0.77 to 0.82. Each Harness release pins the Pydantic AI version it ships with.
+
 ### Install with uv (recommended)
 
 ```bash

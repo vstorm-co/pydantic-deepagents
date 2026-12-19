@@ -1560,7 +1560,7 @@ def _find_parent_cost_tracking(deps: DeepAgentDeps) -> CostTracking | None:
     Resolution order:
     1. `deps._branch_cost_tracking` - set when the parent is itself a
        nested branch (fork-of-fork).
-    2. Walk `agent._root_capability.capabilities` via the fork
+    2. Walk `agent.root_capability.capabilities` via the fork
        coordinator's agent reference and return the first
        :class:`CostTracking` instance found.
 
@@ -1574,8 +1574,8 @@ def _find_parent_cost_tracking(deps: DeepAgentDeps) -> CostTracking | None:
     coord = getattr(deps, "fork_coordinator", None)
     if coord is None:  # pragma: no cover - fork() is only called via the coordinator
         return None
-    root_cap = getattr(coord.agent, "_root_capability", None)
-    if root_cap is None:  # pragma: no cover - all real agents have _root_capability
+    root_cap = getattr(coord.agent, "root_capability", None)
+    if root_cap is None:  # pragma: no cover - all real agents have root_capability
         return None
     for cap in getattr(root_cap, "capabilities", ()):
         if isinstance(cap, CostTracking):

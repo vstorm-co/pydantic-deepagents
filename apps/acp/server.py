@@ -30,8 +30,7 @@ from dataclasses import dataclass
 from typing import Any
 from uuid import uuid4
 
-from pydantic_ai import Agent
-from pydantic_ai._agent_graph import CallToolsNode, ModelRequestNode
+from pydantic_ai import Agent, CallToolsNode, ModelRequestNode
 from pydantic_ai.messages import (
     FunctionToolResultEvent,
     ModelMessage,

@@ -5,6 +5,18 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Changed
+
+- Support `pydantic-ai-harness` 0.77 to 0.82 and require Pydantic AI 2.77 or
+  later. The lockfile uses Pydantic AI 2.81, Harness 0.81 and
+  `pydantic-ai-backend` 0.4.0.
+- Import Pydantic AI through its public API where one exists. Per-branch
+  budgets no longer read a private agent attribute. Four private imports
+  without a public equivalent remain, documented in the contributing guide and
+  covered by contract tests.
+
 ## [0.4.3] - 2026-12-19
 
 ### Fixed

@@ -65,7 +65,7 @@ class _DeferringAgent:
     """
 
     model = "anthropic:claude-sonnet-4-6"
-    _root_capability = None
+    root_capability = None
 
     def __init__(self, calls_to_defer: list[ToolCallPart]) -> None:
         self._calls = calls_to_defer
@@ -92,7 +92,7 @@ class _NoDeferAgent:
     """Control: never defers."""
 
     model = "anthropic:claude-sonnet-4-6"
-    _root_capability = None
+    root_capability = None
 
     async def run(
         self,

@@ -65,8 +65,8 @@ from pydantic_ai import (
     TextPartDelta,
     ThinkingPartDelta,
     ToolCallPartDelta,
+    UserPromptNode,
 )
-from pydantic_ai._agent_graph import End, UserPromptNode
 from pydantic_ai.agent import Agent
 from pydantic_ai.messages import (
     FunctionToolCallEvent,
@@ -87,6 +87,7 @@ from pydantic_ai.tools import (
 )
 from pydantic_ai.workspaces import Workspace, WorkspaceRef
 from pydantic_ai_backends import DockerWorkspace
+from pydantic_graph import End
 from subagents_pydantic_ai import DynamicAgentRegistry, create_agent_factory_toolset
 
 from pydantic_deep import (

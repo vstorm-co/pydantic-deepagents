@@ -12,8 +12,7 @@ import time as _time
 from pathlib import Path
 from typing import Any
 
-from pydantic_ai import Agent
-from pydantic_ai._agent_graph import End, UserPromptNode
+from pydantic_ai import Agent, UserPromptNode
 from pydantic_ai.messages import (
     FunctionToolCallEvent,
     FunctionToolResultEvent,
@@ -22,6 +21,7 @@ from pydantic_ai.messages import (
     ThinkingPartDelta,
 )
 from pydantic_ai.usage import RunUsage
+from pydantic_graph import End
 
 from apps.cli.agent import create_cli_agent
 from apps.cli.init import ensure_initialized

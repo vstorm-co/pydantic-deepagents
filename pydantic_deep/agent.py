@@ -11,10 +11,10 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any, Literal, TypeVar, overload
 
 from pydantic_ai import Agent, UsageLimits
-from pydantic_ai._agent_graph import HistoryProcessor
 from pydantic_ai._run_context import get_current_run_context
 from pydantic_ai.capabilities import (
     AbstractCapability,
+    HistoryProcessor,
     ProcessHistory,
     Thinking,
     WebFetch,

@@ -1,6 +1,6 @@
 """Extended tests for agent factory to reach 100% coverage."""
 
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Sequence
 from typing import Any
 
 import pytest
@@ -16,6 +16,7 @@ from pydantic_ai.messages import (
 from pydantic_ai.models.fallback import FallbackModel
 from pydantic_ai.models.function import AgentInfo, FunctionModel
 from pydantic_ai.models.test import TestModel
+from pydantic_ai.toolsets import AbstractToolset, FunctionToolset
 from pydantic_ai.workspaces import CommandResult, Workspace
 
 from pydantic_deep import (
@@ -48,8 +49,6 @@ class TestCreateDeepAgentExtended:
 
     def test_create_with_custom_toolsets(self):
         """Test creating with additional custom toolsets."""
-        from pydantic_ai.toolsets import FunctionToolset
-
         custom_toolset = FunctionToolset(id="custom")
 
         @custom_toolset.tool
@@ -136,42 +135,19 @@ This is a test skill.
         assert agent is not None
 
     @staticmethod
-    def _execute_requires_approval(agent: object) -> bool | None:
-        """Return the resolved `requires_approval` flag of the console `execute` tool.
+    def _console(
+        toolsets: Sequence[AbstractToolset[DeepAgentDeps]],
+    ) -> FunctionToolset[DeepAgentDeps]:
+        consoles: list[FunctionToolset[DeepAgentDeps]] = []
 
-        Returns `None` if the console toolset / execute tool is not present.
-        """
-        seen: set[int] = set()
+        def collect(toolset: AbstractToolset[DeepAgentDeps]) -> None:
+            if isinstance(toolset, FunctionToolset) and toolset.id == "deep-console":
+                consoles.append(toolset)
 
-        def find_console(obj: object) -> object | None:
-            if id(obj) in seen:
-                return None
-            seen.add(id(obj))
-            if getattr(obj, "id", None) == "deep-console":
-                return obj
-            for attr in ("toolsets", "toolset", "wrapped", "_toolset", "tools", "_toolsets"):
-                child = getattr(obj, attr, None)
-                if child is None:
-                    continue
-                if isinstance(child, dict):
-                    items = list(child.values())
-                elif isinstance(child, (list, tuple, set)):
-                    items = list(child)
-                else:
-                    items = [child]
-                for item in items:
-                    found = find_console(item)
-                    if found is not None:
-                        return found
-            return None
-
-        console = find_console(agent)
-        if console is None:
-            return None
-        execute = getattr(console, "tools", {}).get("execute")
-        if execute is None:
-            return None
-        return getattr(execute, "requires_approval", None)
+        for toolset in toolsets:
+            toolset.apply(collect)
+        (console,) = consoles
+        return console
 
     def test_execute_gated_when_other_interrupt_enabled(self):
         """A non-empty interrupt_on that omits execute still gates shell execute.
@@ -184,7 +160,7 @@ This is a test skill.
             interrupt_on={"edit_file": True},
             include_execute=True,
         )
-        assert self._execute_requires_approval(agent) is True
+        assert self._console(agent.toolsets).tools["execute"].requires_approval is True
 
     def test_execute_not_gated_when_interrupt_on_empty(self):
         """An empty interrupt_on wires no interrupt tools, so execute defaults ungated."""
@@ -193,7 +169,7 @@ This is a test skill.
             interrupt_on={},
             include_execute=True,
         )
-        assert self._execute_requires_approval(agent) is False
+        assert self._console(agent.toolsets).tools["execute"].requires_approval is False
 
     def test_explicit_execute_false_overrides_default(self):
         """An explicit {"execute": False} wins even when other interrupts are enabled."""
@@ -202,7 +178,7 @@ This is a test skill.
             interrupt_on={"execute": False, "edit_file": True},
             include_execute=True,
         )
-        assert self._execute_requires_approval(agent) is False
+        assert self._console(agent.toolsets).tools["execute"].requires_approval is False
 
     def test_explicit_execute_true_gates(self):
         """An explicit {"execute": True} gates execute."""
@@ -211,7 +187,7 @@ This is a test skill.
             interrupt_on={"execute": True},
             include_execute=True,
         )
-        assert self._execute_requires_approval(agent) is True
+        assert self._console(agent.toolsets).tools["execute"].requires_approval is True
 
     def test_create_with_user_capabilities(self):
         """Test creating with user-provided capabilities."""
@@ -228,33 +204,18 @@ This is a test skill.
         agent = create_deep_agent(model=TEST_MODEL, retries=5)
         assert agent is not None
 
-    def test_default_retries_is_three(self):
-        """Test that the default retries value is 3."""
-        from pydantic_ai.toolsets.function import FunctionToolset
+    @pytest.mark.parametrize("retries", [None, 5])
+    def test_retries_propagated_to_console_toolset(self, retries: int | None) -> None:
+        if retries is None:
+            agent = create_deep_agent(model=TEST_MODEL, cost_tracking=False)
+        else:
+            agent = create_deep_agent(model=TEST_MODEL, retries=retries, cost_tracking=False)
 
-        agent = create_deep_agent(model=TEST_MODEL, cost_tracking=False)
-
-        # Find the console toolset and verify retries
-        for toolset in agent._user_toolsets:
-            if isinstance(toolset, FunctionToolset) and toolset._id == "deep-console":
-                assert toolset.max_retries == 3
-                for tool in toolset.tools.values():
-                    assert tool.max_retries == 3
-                break
-
-    def test_retries_propagated_to_console_toolset(self):
-        """Test that retries value is propagated to console toolset tools."""
-        from pydantic_ai.toolsets.function import FunctionToolset
-
-        agent = create_deep_agent(model=TEST_MODEL, retries=5, cost_tracking=False)
-
-        # Find the console toolset and verify retries
-        for toolset in agent._user_toolsets:
-            if isinstance(toolset, FunctionToolset) and toolset._id == "deep-console":
-                assert toolset.max_retries == 5
-                # write_file specifically should have the custom retries
-                assert toolset.tools["write_file"].max_retries == 5
-                break
+        console = self._console(agent.toolsets)
+        expected = 3 if retries is None else retries
+        assert console.max_retries == expected
+        assert console.tools["write_file"].max_retries == expected
+        assert all(tool.max_retries == expected for tool in console.tools.values())
 
 
 class TestDeepAgentDepsExtended:

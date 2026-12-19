@@ -66,7 +66,7 @@ Inspect what's wired into the running agent.
 | `/mcp` | Manage MCP servers — connect, login, import from Claude Code |
 | `/skills` | List available skills |
 | `/shells` | List background shells started via `run_in_background` |
-| `/todos` | Show the todo list (pinned above the input when tasks exist) |
+| `/todos` | Show completed and total tasks. The panel above the input and the status bar update as tools change the list. |
 
 `/info` is the fastest way to confirm an MCP server connected or a context file like `CLAUDE.md` was picked up. `/mcp` opens the full management view — see [Sessions, forking & MCP](sessions-forking-mcp.md).
 

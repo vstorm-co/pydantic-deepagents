@@ -452,6 +452,26 @@ def test_builtins_names_and_freshness() -> None:
     assert local.url == "http://127.0.0.1:3845/mcp"
 
 
+def test_floo_requires_opt_in_and_the_configured_api_key() -> None:
+    credentials: dict[str, str] = {}
+    registry = MCPRegistry(builtin_mcp_servers(), resolver=credentials.get)
+    floo = registry.get("floo")
+    assert floo is not None and floo.builtin
+    assert registry.status(floo) == "disabled"
+    assert registry.build_active() == []
+
+    assert registry.set_enabled("floo", True)
+    assert registry.status(floo) == "needs_auth"
+    assert registry.build_active() == []
+
+    credentials["FLOO_KEY"] = "test-key"
+    assert registry.status(floo) == "ready"
+    assert len(registry.build_active()) == 1
+    transport = _transport(registry.build(floo))
+    assert transport.url == "https://api.getfloo.com/mcp"
+    assert transport.headers["Authorization"] == "Bearer test-key"
+
+
 # ── auth_satisfied ───────────────────────────────────────────────────────
 
 

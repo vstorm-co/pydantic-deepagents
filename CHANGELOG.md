@@ -17,11 +17,27 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   without a public equivalent remain, documented in the contributing guide and
   covered by contract tests.
 
+## [0.4.3] - 2026-12-19
+
+### Fixed
+
+- With `checkpoint_frequency="manual_only"`, `save_checkpoint` now saves a
+  new snapshot of the conversation before the response that requested it.
+  It preserves previous labels and honors `max_checkpoints` (#267).
+- With `checkpoint_frequency="every_tool"`, a checkpoint now includes all
+  completed tool results from the same model response. Resuming a later
+  checkpoint preserves the results of sibling calls (#268).
+
+### Changed
+
+- Raise the minimum `pydantic-ai-backend` version to 0.4.0 for the console,
+  workspaces and Docker sandbox (#246). This patch keeps the existing
+  Pydantic AI Harness 0.75 dependency range.
+
 ### Documentation
 
-- Compare the task list, context manager and cost tracking with Pydantic AI
-  Harness `Planning`, compaction, guardrails and `SpendLimits`, and list the
-  smallest migration candidates.
+- Compare task planning, context management and cost tracking with the
+  corresponding features in Pydantic AI and Harness (#275).
 
 ## [0.4.2] - 2026-11-27
 

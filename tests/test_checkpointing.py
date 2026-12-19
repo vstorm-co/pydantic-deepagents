@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from datetime import datetime, timezone
+from pathlib import Path
 from typing import Any
 
 import pytest
@@ -16,6 +17,7 @@ from pydantic_ai.messages import (
     ToolReturnPart,
     UserPromptPart,
 )
+from pydantic_ai.models.function import AgentInfo, FunctionModel
 from pydantic_ai.models.test import TestModel
 from pydantic_ai.tools import ToolDefinition
 from pydantic_ai.usage import RunUsage
@@ -501,6 +503,55 @@ class TestCheckpointMiddleware:
         ]
         assert tool_returns and tool_returns[-1].content == "ok"
 
+    async def test_every_tool_keeps_completed_results_from_the_same_response(self) -> None:
+        store = InMemoryCheckpointStore()
+
+        def read_chapter(chapter: int) -> str:
+            return f"Chapter {chapter}"
+
+        steps = iter(
+            [
+                ModelResponse(
+                    parts=[
+                        ToolCallPart("read_chapter", {"chapter": 1}, tool_call_id="one"),
+                        ToolCallPart("read_chapter", {"chapter": 2}, tool_call_id="two"),
+                    ]
+                ),
+                ModelResponse(
+                    parts=[ToolCallPart("read_chapter", {"chapter": 3}, tool_call_id="three")]
+                ),
+                ModelResponse(parts=[TextPart("done")]),
+            ]
+        )
+
+        def model(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
+            return next(steps)
+
+        agent = _minimal_agent(
+            model=FunctionModel(model),
+            tools=[read_chapter],
+            include_checkpoints=True,
+            checkpoint_store=store,
+        )
+        await agent.run("Read the chapters", deps=DeepAgentDeps())
+        first, second, third = await store.list_all()
+
+        def results(cp: Checkpoint) -> list[tuple[str, Any]]:
+            return [
+                (part.tool_call_id, part.content)
+                for message in cp.messages
+                for part in message.parts
+                if isinstance(part, ToolReturnPart)
+            ]
+
+        assert len(results(first)) == 1
+        assert sorted(results(second)) == [("one", "Chapter 1"), ("two", "Chapter 2")]
+        assert sorted(results(third)) == [
+            ("one", "Chapter 1"),
+            ("three", "Chapter 3"),
+            ("two", "Chapter 2"),
+        ]
+
     async def test_manual_only_no_auto_save(self):
         """manual_only frequency doesn't auto-save."""
         store = InMemoryCheckpointStore()
@@ -617,11 +668,8 @@ class TestCheckpointToolset:
     """Tests for CheckpointToolset agent tools."""
 
     def _make_ctx(self, store: InMemoryCheckpointStore | None = None) -> Any:
-        """Create a mock RunContext."""
-        deps = DeepAgentDeps()
-        deps.checkpoint_store = store
-        ctx = type("MockCtx", (), {"deps": deps})()
-        return ctx
+        """Create a RunContext with the requested checkpoint store."""
+        return _cp_ctx(DeepAgentDeps(checkpoint_store=store))
 
     async def test_save_checkpoint_labels_latest(self):
         """save_checkpoint labels the most recent checkpoint."""
@@ -807,6 +855,64 @@ class TestCreateDeepAgentCheckpoints:
         """manual_only frequency is accepted."""
         agent = _minimal_agent(include_checkpoints=True, checkpoint_frequency="manual_only")
         assert agent is not None
+
+    async def test_manual_checkpoint_can_resume_without_repair(self) -> None:
+        store = InMemoryCheckpointStore()
+        steps = iter(
+            [
+                ModelResponse(parts=[ToolCallPart("list_checkpoints", {})]),
+                ModelResponse(parts=[ToolCallPart("save_checkpoint", {"label": "before-edit"})]),
+                ModelResponse(parts=[TextPart("saved")]),
+                ModelResponse(parts=[TextPart("resumed")]),
+            ]
+        )
+
+        def model(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
+            return next(steps)
+
+        agent = _minimal_agent(
+            model=FunctionModel(model),
+            include_checkpoints=True,
+            checkpoint_frequency="manual_only",
+            checkpoint_store=store,
+            patch_tool_calls=False,
+        )
+        result = await agent.run("Prepare the edit", deps=DeepAgentDeps())
+        (checkpoint,) = await store.list_all()
+        assert checkpoint.label == "before-edit"
+        assert checkpoint.turn == 2
+
+        history = await fork_from_checkpoint(store, checkpoint.id)
+        # Keep the user prompt and the completed list call, without a pending save call.
+        assert history == result.all_messages()[:3]
+        resumed = await agent.run("Continue", deps=DeepAgentDeps(), message_history=history)
+        assert resumed.output == "resumed"
+        assert await store.count() == 1
+
+    async def test_manual_saves_preserve_prior_snapshots_and_prune_oldest(
+        self, tmp_path: Path
+    ) -> None:
+        store = FileCheckpointStore(tmp_path)
+        await store.save(_make_cp(label="oldest"))
+        labels = iter(["first", "second"])
+
+        def model(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
+            label = next(labels, None)
+            if label is None:
+                return ModelResponse(parts=[TextPart("done")])
+            return ModelResponse(parts=[ToolCallPart("save_checkpoint", {"label": label})])
+
+        agent = _minimal_agent(
+            model=FunctionModel(model),
+            include_checkpoints=True,
+            checkpoint_frequency="manual_only",
+            max_checkpoints=2,
+        )
+        await agent.run("New task", deps=DeepAgentDeps(checkpoint_store=store))
+        first, second = await store.list_all()
+        assert (first.label, second.label) == ("first", "second")
+        assert (first.turn, second.turn) == (1, 2)
+        assert first.message_count < second.message_count
 
     def test_max_checkpoints_custom(self):
         """max_checkpoints is accepted."""

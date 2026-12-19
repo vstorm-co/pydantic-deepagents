@@ -12,7 +12,6 @@ from pydantic_ai.tools import ToolDefinition
 from pydantic_ai.toolsets import FunctionToolset
 
 from pydantic_deep.features.checkpointing.store import (
-    Checkpoint,
     CheckpointStore,
     RewindRequested,
     _make_checkpoint,
@@ -47,6 +46,7 @@ class CheckpointMiddleware(AbstractCapability[Any]):
     frequency: CheckpointFrequency = "every_tool"
     max_checkpoints: int = 20
     _turn_counter: int = field(default=0, init=False, repr=False)
+    _turn_returns: list[ToolReturnPart] = field(default_factory=list, init=False, repr=False)
 
     async def for_run(self, ctx: RunContext[Any]) -> CheckpointMiddleware:
         """Return a fresh instance with isolated per-run state."""
@@ -65,6 +65,7 @@ class CheckpointMiddleware(AbstractCapability[Any]):
         """Track messages and optionally auto-checkpoint before model calls."""
         messages: list[ModelMessage] = request_context.messages
         self._turn_counter += 1
+        self._turn_returns.clear()
 
         if self.frequency == "every_turn":
             store = self._resolve_store(ctx.deps)
@@ -89,27 +90,21 @@ class CheckpointMiddleware(AbstractCapability[Any]):
     ) -> Any:
         """Auto-checkpoint after tool calls (when frequency is every_tool).
 
-        Snapshots `ctx.messages` (the live history, which already contains
-        the `ModelResponse` with this tool's `ToolCallPart`) plus a
-        `ToolReturnPart` carrying the result, so rewinding to a `tool-*`
-        checkpoint restores a state that actually includes the tool call and
-        its result.
+        The live history contains the model's tool calls, but their results
+        only enter it once the whole batch finishes. Include every result
+        available so far without changing earlier checkpoints.
         """
         if self.frequency == "every_tool":
             store = self._resolve_store(ctx.deps)
             if store is not None:
-                messages: list[ModelMessage] = list(ctx.messages)
-                messages.append(
-                    ModelRequest(
-                        parts=[
-                            ToolReturnPart(
-                                tool_name=call.tool_name,
-                                content=result,
-                                tool_call_id=call.tool_call_id,
-                            )
-                        ]
+                self._turn_returns.append(
+                    ToolReturnPart(
+                        tool_name=call.tool_name,
+                        content=result,
+                        tool_call_id=call.tool_call_id,
                     )
                 )
+                messages = [*ctx.messages, ModelRequest(parts=list(self._turn_returns))]
                 cp = _make_checkpoint(
                     label=f"tool-{self._turn_counter}-{call.tool_name}",
                     turn=self._turn_counter,
@@ -124,7 +119,7 @@ class CheckpointMiddleware(AbstractCapability[Any]):
 SAVE_CHECKPOINT_DESCRIPTION = """\
 Save a named checkpoint of the current conversation state.
 
-Labels the most recent auto-checkpoint with the given name. \
+In manual-only mode, saves a new snapshot. Otherwise, labels the most recent auto-checkpoint. \
 Use this before risky operations (major refactors, destructive changes) \
 so you can rewind later if things go wrong."""
 
@@ -145,7 +140,7 @@ class CheckpointToolset(FunctionToolset[Any]):
     """Toolset giving the agent manual checkpoint controls.
 
     Tools:
-        - `save_checkpoint`: Label the most recent auto-checkpoint
+        - `save_checkpoint`: Save a manual snapshot or label the most recent auto-checkpoint
         - `list_checkpoints`: Show all saved checkpoints
         - `rewind_to`: Rewind conversation to a checkpoint (raises RewindRequested)
     """
@@ -182,22 +177,26 @@ class CheckpointToolset(FunctionToolset[Any]):
             if s is None:
                 return "Checkpointing is not enabled."
 
-            all_cps = await s.list_all()
-            if not all_cps:
-                return "No checkpoint available to label yet. Try again after a tool call."
-
-            latest = all_cps[-1]
-            # Create a new checkpoint with the user's label but same data
-            labeled = Checkpoint(
-                id=latest.id,
-                label=label,
-                turn=latest.turn,
-                messages=latest.messages,
-                message_count=latest.message_count,
-                created_at=latest.created_at,
-                metadata=latest.metadata,
+            manual = next(
+                (
+                    cap
+                    for cap in ctx.capabilities.values()
+                    if isinstance(cap, CheckpointMiddleware) and cap.frequency == "manual_only"
+                ),
+                None,
             )
-            await s.save(labeled)
+            if manual is not None:
+                # The current response contains the save call and possibly sibling calls
+                # whose results aren't in the history yet. Resume before that response.
+                labeled = _make_checkpoint(label, ctx.run_step, ctx.messages[:-1])
+                await _save_and_prune(s, labeled, manual.max_checkpoints)
+            else:
+                all_cps = await s.list_all()
+                if not all_cps:
+                    return "No checkpoint available to label yet. Try again after a tool call."
+                labeled = replace(all_cps[-1], label=label)
+                await s.save(labeled)
+
             return (
                 f"Checkpoint saved: '{label}'"
                 f" (turn {labeled.turn},"

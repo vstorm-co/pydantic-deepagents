@@ -155,8 +155,10 @@ without you knowing the tool names. It just uses them.
 You don't have to type out a config for the popular ones.
 [`builtin_mcp_servers()`][pydantic_deep.mcp.builtin_mcp_servers] ships curated
 definitions — `github` (needs a token), `context7` (library docs), `deepwiki`
-(ask any public repo), and the Figma servers. They're all disabled until you opt
-in, which an [`MCPRegistry`][pydantic_deep.mcp.MCPRegistry] makes easy:
+(ask any public repo), `floo` (needs a token; build and run production web
+apps — hosting, Postgres, auth, scheduled jobs and storage), and the Figma
+servers. They're all disabled until you opt in, which an
+[`MCPRegistry`][pydantic_deep.mcp.MCPRegistry] makes easy:
 
 ```python
 from pydantic_deep import create_deep_agent, MCPRegistry, builtin_mcp_servers
@@ -169,6 +171,27 @@ agent = create_deep_agent(mcp_servers=registry.build_active())
 
 The registry builds only the servers that are both enabled *and* authenticated, so
 you can keep a whole shelf of servers defined and switch them on as needed.
+
+### Deploy an app with Floo
+
+One built-in server goes beyond reading data: [Floo](https://getfloo.com/docs/guides/mcp)
+runs your agent's web apps in production — hosting, Postgres, auth, scheduled
+jobs and storage, managed through MCP. Enable it like any other built-in
+(it authenticates with a bearer token stored as `FLOO_KEY`):
+
+```python
+from pydantic_deep import create_deep_agent, MCPRegistry, builtin_mcp_servers
+
+registry = MCPRegistry(builtin_mcp_servers())
+registry.set_enabled("floo", True)
+
+agent = create_deep_agent(mcp_servers=registry.build_active())
+```
+
+Then, inside `async with agent:`, ask the agent to create an app, plan a
+deploy, and read its logs back — Floo's tools (`create_app`, `plan_deploy`,
+`list_deploys`, `get_logs`, `set_env_var`, and more) appear as native tools.
+A runnable version lives in `examples/floo_mcp.py`.
 
 !!! tip "Auth without committing secrets"
     Servers that need a token take an [`MCPAuth`][pydantic_deep.mcp.MCPAuth] — e.g.
@@ -257,7 +280,7 @@ You gave your agent the world:
 - For domain limits and usage caps, disable the default and pass your own `WebSearch` / `WebFetch` via `capabilities=`.
 - **MCP servers** add whole catalogs of external tools. Install the `[mcp]` extra, describe a server with `MCPServerConfig`, and attach it via `mcp_servers=`.
 - Always run MCP-backed agents inside `async with agent:` so connections open and close cleanly.
-- `builtin_mcp_servers()` + `MCPRegistry` give you curated servers (GitHub, Context7, DeepWiki, Figma) you can enable one line at a time.
+- `builtin_mcp_servers()` + `MCPRegistry` give you curated servers (GitHub, Context7, DeepWiki, Floo, Figma) you can enable one line at a time.
 
 That's the tutorial. From here, the real depth opens up — the capability lifecycle, hooks, cost budgets, agent teams, and more.
 

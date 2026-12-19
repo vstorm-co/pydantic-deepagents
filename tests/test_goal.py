@@ -2,17 +2,21 @@
 
 from __future__ import annotations
 
+from collections.abc import AsyncIterable, AsyncIterator
+
 import pytest
+from pydantic_ai import AgentStreamEvent, RunContext
 from pydantic_ai.messages import (
     ModelMessage,
     ModelRequest,
     ModelResponse,
+    PartDeltaEvent,
     TextPart,
     ToolCallPart,
     ToolReturnPart,
     UserPromptPart,
 )
-from pydantic_ai.models.function import AgentInfo, FunctionModel
+from pydantic_ai.models.function import AgentInfo, DeltaToolCall, DeltaToolCalls, FunctionModel
 from pydantic_ai.models.test import TestModel
 
 from pydantic_deep.goal import (
@@ -216,6 +220,38 @@ def test_goal_continue_directive() -> None:
 
 
 class TestGoalEvaluator:
+    async def test_evaluate_accepts_event_stream_handler_none(self) -> None:
+        evaluator = GoalEvaluator(model=_verdict_model(ok=True, reason="passed"))
+        result = await evaluator.evaluate("tests pass", [], event_stream_handler=None)
+        assert result.met and result.reason == "passed"
+
+    async def test_evaluate_invokes_event_stream_handler(self) -> None:
+        async def stream(
+            messages: list[ModelMessage], info: AgentInfo
+        ) -> AsyncIterator[DeltaToolCalls]:
+            yield {0: DeltaToolCall(name=info.output_tools[0].name, json_args='{"ok":true,')}
+            yield {0: DeltaToolCall(json_args='"reason":"all passed"}')}
+
+        events: list[AgentStreamEvent] = []
+
+        async def record(ctx: RunContext[None], stream: AsyncIterable[AgentStreamEvent]) -> None:
+            async for event in stream:
+                events.append(event)
+
+        evaluator = GoalEvaluator(model=FunctionModel(stream_function=stream))
+        result = await evaluator.evaluate("tests pass", [], event_stream_handler=record)
+        assert any(isinstance(event, PartDeltaEvent) for event in events)
+        assert result.met and result.reason == "all passed"
+
+    async def test_evaluate_handler_exception_defaults_not_met(self) -> None:
+        async def fail(ctx: RunContext[None], stream: AsyncIterable[AgentStreamEvent]) -> None:
+            raise RuntimeError("consumer disconnected")
+
+        evaluator = GoalEvaluator(model=_verdict_model(ok=True, reason="passed"))
+        result = await evaluator.evaluate("tests pass", [], event_stream_handler=fail)
+        assert not result.met and "Evaluator error" in result.reason
+        assert (await evaluator.evaluate("tests pass", [])).met
+
     async def test_evaluate_met(self) -> None:
         evaluator = GoalEvaluator(model=_verdict_model(ok=True, reason="everything passes"))
         msgs: list[ModelMessage] = [ModelRequest(parts=[UserPromptPart(content="pass tests")])]

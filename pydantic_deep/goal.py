@@ -41,6 +41,7 @@ from typing import Literal
 
 from pydantic import BaseModel, Field
 from pydantic_ai import Agent
+from pydantic_ai.agent import EventStreamHandler
 from pydantic_ai.messages import (
     ModelMessage,
     ModelRequest,
@@ -352,8 +353,12 @@ class GoalEvaluator:
         self,
         condition: str,
         messages: list[ModelMessage],
+        event_stream_handler: EventStreamHandler[None] | None = None,
     ) -> GoalEvaluation:
         """Evaluate ``condition`` against the conversation ``messages``.
+
+        Pass `event_stream_handler` to consume Pydantic AI events during
+        this evaluation. The handler is scoped to this call.
 
         The model is constrained to a :class:`Verdict` via ``output_type`` (no
         reply-text parsing). On any failure the evaluation defaults to *not met*
@@ -365,7 +370,7 @@ class GoalEvaluator:
         )
         prompt = GOAL_EVALUATOR_PROMPT.format(condition=condition, transcript=transcript)
         try:
-            result = await self._get_agent().run(prompt)
+            result = await self._get_agent().run(prompt, event_stream_handler=event_stream_handler)
         except Exception:
             logger.warning(
                 "Goal evaluator failed via model %r; treating as not-met.",

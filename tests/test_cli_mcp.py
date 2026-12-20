@@ -523,3 +523,31 @@ async def test_mcp_modal_import_error(project_dir: Path, monkeypatch: pytest.Mon
         await pilot.pause()
         cast(MCPViewModal, app.screen).action_import_claude_code()
         assert any("Import failed" in m for m in msgs)
+
+
+@pytest.mark.parametrize(
+    ("target", "windows", "argv"),
+    [
+        # Windows launcher typed into the add-server modal: POSIX shlex ate the
+        # backslashes and registered a single word "C:Usersdev...".
+        (
+            r"C:\Users\dev\server\mcp-server.exe --root C:\work",
+            True,
+            [r"C:\Users\dev\server\mcp-server.exe", "--root", r"C:\work"],
+        ),
+        # Quoted Program Files path: spaces kept, surrounding quotes dropped.
+        (
+            r'"C:\Program Files\nodejs\npx.cmd" -y @scope/pkg',
+            True,
+            [r"C:\Program Files\nodejs\npx.cmd", "-y", "@scope/pkg"],
+        ),
+        ("npx -y @upstash/context7-mcp", True, ["npx", "-y", "@upstash/context7-mcp"]),
+        ("python -c 'print(1)'", False, ["python", "-c", "print(1)"]),
+    ],
+)
+def test_mcp_add_split_command_keeps_windows_backslashes(
+    target: str, windows: bool, argv: list[str]
+) -> None:
+    from apps.cli.modals.mcp_view import _split_command
+
+    assert _split_command(target, windows=windows) == argv

@@ -8,6 +8,7 @@ trigger an agent reconfigure on close.
 
 from __future__ import annotations
 
+import os
 import shlex
 
 from textual.app import ComposeResult
@@ -30,6 +31,22 @@ from pydantic_deep.mcp import (
     MCPServerConfig,
     probe_mcp_server,
 )
+
+
+def _split_command(text: str, windows: bool = os.name == "nt") -> list[str]:
+    """Split a typed command line into argv, keeping Windows backslashes.
+
+    POSIX shlex treats a backslash as an escape, so a Windows path loses every
+    separator (C:, Users, me collapse into one word). On Windows use non-POSIX
+    mode, where backslashes are literal, and drop the quotes it leaves on tokens.
+    """
+    if not windows:
+        return shlex.split(text)
+    return [
+        tok[1:-1] if len(tok) >= 2 and tok[0] == tok[-1] and tok[0] in "\"'" else tok
+        for tok in shlex.split(text, posix=False)
+    ]
+
 
 _STATUS_GLYPH = {
     "ready": "[green]●[/green]",
@@ -127,8 +144,8 @@ class MCPAddModal(ModalScreen["MCPServerConfig | None"]):
                     name=name, transport="http", url=target, enabled=True, auth=auth
                 )
             else:
-                # shlex handles quoted args and paths with spaces correctly.
-                parts = shlex.split(target)
+                # Handles quoted args and paths with spaces; Windows paths keep `\`.
+                parts = _split_command(target)
                 if not parts:
                     self.app.notify("Command is empty", severity="warning")
                     return

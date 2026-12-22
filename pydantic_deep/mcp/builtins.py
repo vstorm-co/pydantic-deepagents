@@ -11,7 +11,15 @@ from pydantic_deep.mcp.config import MCPAuth, MCPServerConfig
 
 __all__ = ["builtin_mcp_servers", "BUILTIN_MCP_NAMES"]
 
-BUILTIN_MCP_NAMES = ("github", "figma", "figma-local", "context7", "deepwiki", "floo")
+BUILTIN_MCP_NAMES = (
+    "github",
+    "figma",
+    "figma-local",
+    "context7",
+    "deepwiki",
+    "floo",
+    "magic-hour",
+)
 
 
 def builtin_mcp_servers() -> list[MCPServerConfig]:
@@ -97,6 +105,25 @@ def builtin_mcp_servers() -> list[MCPServerConfig]:
                 instructions=(
                     "Create a Floo API key and store it as FLOO_KEY. "
                     "See https://getfloo.com/docs/guides/mcp for setup."
+                ),
+            ),
+        ),
+        MCPServerConfig(
+            name="magic-hour",
+            transport="http",
+            url="https://mcp.magichour.ai/?profile=core",
+            description=(
+                "Magic Hour — create and edit images, video and audio. "
+                "Creating media uses Magic Hour credits."
+            ),
+            enabled=False,
+            builtin=True,
+            auth=MCPAuth(
+                secret_key="MAGIC_HOUR_API_KEY",
+                kind="bearer",
+                instructions=(
+                    "Create an API key at https://magichour.ai/developer and store it "
+                    "as MAGIC_HOUR_API_KEY."
                 ),
             ),
         ),

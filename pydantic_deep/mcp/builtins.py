@@ -11,7 +11,16 @@ from pydantic_deep.mcp.config import MCPAuth, MCPServerConfig
 
 __all__ = ["builtin_mcp_servers", "BUILTIN_MCP_NAMES"]
 
-BUILTIN_MCP_NAMES = ("github", "figma", "figma-local", "context7", "deepwiki", "floo")
+BUILTIN_MCP_NAMES = (
+    "github",
+    "figma",
+    "figma-local",
+    "context7",
+    "deepwiki",
+    "floo",
+    "claude-mem",
+    "claude-mem-local",
+)
 
 
 def builtin_mcp_servers() -> list[MCPServerConfig]:
@@ -99,5 +108,32 @@ def builtin_mcp_servers() -> list[MCPServerConfig]:
                     "See https://getfloo.com/docs/guides/mcp for setup."
                 ),
             ),
+        ),
+        MCPServerConfig(
+            name="claude-mem",
+            transport="http",
+            url="https://cmem.ai/api/mcp",
+            description=(
+                "Claude-Mem hosted MCP server (OAuth 2.1) — persistent "
+                "cross-session memory via 3-step progressive disclosure."
+            ),
+            enabled=False,
+            builtin=True,
+            auth=MCPAuth(
+                kind="oauth",
+                instructions="Sign in to Claude-Mem in the browser window that opens.",
+            ),
+        ),
+        MCPServerConfig(
+            name="claude-mem-local",
+            transport="stdio",
+            command="npx",
+            args=["-y", "claude-mem@17.18.1", "mcp"],
+            description=(
+                "Claude-Mem local MCP server (stdio, SQLite/FTS5, zero API key; "
+                "requires Node >=20.19 and Bun >=1.2.16)."
+            ),
+            enabled=False,
+            builtin=True,
         ),
     ]

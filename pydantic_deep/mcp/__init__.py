@@ -9,6 +9,20 @@ provides the underlying transport (``pip install 'pydantic-deep[mcp]'``).
 from __future__ import annotations
 
 from pydantic_deep.mcp.builtins import BUILTIN_MCP_NAMES, builtin_mcp_servers
+from pydantic_deep.mcp.claude_mem import (
+    CLAUDE_MEM_USER_AGENT,
+    DEFAULT_CLAUDE_MEM_WORKER_URL,
+    MAX_RESPONSE_BYTES,
+    ClaudeMemClient,
+    ClaudeMemConfig,
+    create_claude_mem_toolset,
+    extract_timeline_observation_ids,
+    redact_memory_payload,
+    redact_private_tags,
+    redact_secrets,
+    resolve_project_id,
+    validate_worker_url,
+)
 from pydantic_deep.mcp.config import (
     MCPAuth,
     MCPAuthKind,
@@ -60,4 +74,16 @@ __all__ = [
     "BUILTIN_MCP_NAMES",
     "parse_mcp_servers",
     "expand_env_vars",
+    "CLAUDE_MEM_USER_AGENT",
+    "DEFAULT_CLAUDE_MEM_WORKER_URL",
+    "MAX_RESPONSE_BYTES",
+    "ClaudeMemClient",
+    "ClaudeMemConfig",
+    "create_claude_mem_toolset",
+    "extract_timeline_observation_ids",
+    "redact_memory_payload",
+    "redact_private_tags",
+    "redact_secrets",
+    "resolve_project_id",
+    "validate_worker_url",
 ]

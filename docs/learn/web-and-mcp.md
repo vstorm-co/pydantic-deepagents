@@ -156,7 +156,8 @@ You don't have to type out a config for the popular ones.
 [`builtin_mcp_servers()`][pydantic_deep.mcp.builtin_mcp_servers] ships curated
 definitions — `github` (needs a token), `context7` (library docs), `deepwiki`
 (ask any public repo), `floo` (needs a token; build and run production web
-apps — hosting, Postgres, auth, scheduled jobs and storage), and the Figma
+apps — hosting, Postgres, auth, scheduled jobs and storage), `martllm` (needs a
+token; make pictures, videos, music and speech), and the Figma
 servers. They're all disabled until you opt in, which an
 [`MCPRegistry`][pydantic_deep.mcp.MCPRegistry] makes easy:
 
@@ -192,6 +193,32 @@ Then, inside `async with agent:`, ask the agent to create an app, plan a
 deploy, and read its logs back — Floo's tools (`create_app`, `plan_deploy`,
 `list_deploys`, `get_logs`, `set_env_var`, and more) appear as native tools.
 A runnable version lives in `examples/floo_mcp.py`.
+
+### Make pictures and videos with MartLLM
+
+[MartLLM](https://martllm.com/docs/mcp?ref=agent:pydantic-deep) gives the agent
+picture, video, music and speech models behind one key. Enable it like any
+other built-in (it authenticates with a bearer token stored as
+`MARTLLM_API_KEY`):
+
+```python
+from pydantic_deep import create_deep_agent, MCPRegistry, builtin_mcp_servers
+
+registry = MCPRegistry(builtin_mcp_servers())
+registry.set_enabled("martllm", True)
+
+agent = create_deep_agent(mcp_servers=registry.build_active())
+```
+
+Its tools appear as native tools: `list_models` and `get_model` (models and
+their prices), `quote` (prices a request without making anything),
+`generate_image`, `edit_image`, `start_video`, `start_music`, `make_speech`,
+`wait_job` and `balance`, among others. The tools that make something spend
+from the MartLLM balance; send `quote`'s `max_cost_usd` as the request's
+`max_cost` and a request priced above it is refused before anything is spent.
+The server also lists tools that act outside MartLLM (`publish_to`,
+`meta_ads_launch`, `vault_call`); give the agent only the tools you want it to
+use. A runnable version lives in `examples/martllm_mcp.py`.
 
 !!! tip "Auth without committing secrets"
     Servers that need a token take an [`MCPAuth`][pydantic_deep.mcp.MCPAuth] — e.g.

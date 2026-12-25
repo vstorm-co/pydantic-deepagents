@@ -472,6 +472,26 @@ def test_floo_requires_opt_in_and_the_configured_api_key() -> None:
     assert transport.headers["Authorization"] == "Bearer test-key"
 
 
+def test_martllm_requires_opt_in_and_the_configured_api_key() -> None:
+    credentials: dict[str, str] = {}
+    registry = MCPRegistry(builtin_mcp_servers(), resolver=credentials.get)
+    martllm = registry.get("martllm")
+    assert martllm is not None and martllm.builtin
+    assert registry.status(martllm) == "disabled"
+    assert registry.build_active() == []
+
+    assert registry.set_enabled("martllm", True)
+    assert registry.status(martllm) == "needs_auth"
+    assert registry.build_active() == []
+
+    credentials["MARTLLM_API_KEY"] = "test-key"
+    assert registry.status(martllm) == "ready"
+    assert len(registry.build_active()) == 1
+    transport = _transport(registry.build(martllm))
+    assert transport.url == "https://api.martllm.com/mcp"
+    assert transport.headers["Authorization"] == "Bearer test-key"
+
+
 # ── auth_satisfied ───────────────────────────────────────────────────────
 
 

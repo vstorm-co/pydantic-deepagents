@@ -11,7 +11,7 @@ from pydantic_deep.mcp.config import MCPAuth, MCPServerConfig
 
 __all__ = ["builtin_mcp_servers", "BUILTIN_MCP_NAMES"]
 
-BUILTIN_MCP_NAMES = ("github", "figma", "figma-local", "context7", "deepwiki", "floo")
+BUILTIN_MCP_NAMES = ("github", "figma", "figma-local", "context7", "deepwiki", "floo", "martllm")
 
 
 def builtin_mcp_servers() -> list[MCPServerConfig]:
@@ -97,6 +97,28 @@ def builtin_mcp_servers() -> list[MCPServerConfig]:
                 instructions=(
                     "Create a Floo API key and store it as FLOO_KEY. "
                     "See https://getfloo.com/docs/guides/mcp for setup."
+                ),
+            ),
+        ),
+        MCPServerConfig(
+            name="martllm",
+            transport="http",
+            url="https://api.martllm.com/mcp",
+            description=(
+                "MartLLM — make pictures, videos, music and speech from one key: "
+                "price a request before it runs (quote), cap it with max_cost, "
+                "and get the files' links back."
+            ),
+            enabled=False,
+            builtin=True,
+            auth=MCPAuth(
+                secret_key="MARTLLM_API_KEY",
+                kind="bearer",
+                instructions=(
+                    "Create a MartLLM API key at "
+                    "https://martllm.com/signup?ref=agent:pydantic-deep&next=/dashboard/keys "
+                    "and store it as MARTLLM_API_KEY. "
+                    "See https://martllm.com/docs/mcp?ref=agent:pydantic-deep for the tools."
                 ),
             ),
         ),

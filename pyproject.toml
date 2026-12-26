@@ -48,7 +48,7 @@ dependencies = [
     # Pydantic AI it ships with. The upper bound excludes the first harness minor not yet tested.
     "pydantic-ai-harness>=0.77.0,<0.83",
     "summarization-pydantic-ai>=0.1.11",
-    "subagents-pydantic-ai>=0.2.25",
+    "subagents-pydantic-ai>=0.2.26",
     "pydantic-ai-shields>=0.3.4",
     "pydantic>=2.12",
     "chardet>=5.0.0",
